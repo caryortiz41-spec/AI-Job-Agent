@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Job Search Overview | AI Job Agent{% endblock %}
+{% block content %}
+<section class="simple-agent-hero">
+  <p class="simple-agent-eyebrow">YOUR PERSONAL JOB AGENT</p>
+  <h1>Hi! Genesis is looking for your next opportunity.</h1>
+  <p>I'll look for roles that match your experience and prepare applications. Here's where things stand.</p>
+  <div class="simple-agent-stats" aria-label="Job search progress">
+    <div><strong>{{ home_agent_status.active_saved_jobs }}</strong><span>Jobs saved</span></div>
+    <div><strong>{{ priority_jobs|length }}</strong><span>Top matches shown</span></div>
+    <div><strong>{{ home_agent_status.controlled_pilot_verified_events }}</strong><span>Verified automatic submissions</span></div>
+  </div>
+  <p class="simple-agent-state"><strong>Auto-apply permission: {{ 'ON' if home_agent_status.automatic_submission_policy_enabled else 'OFF' }}.</strong>
+    {% if home_agent_status.ready_for_unattended_greenhouse_auto_apply %}A supported application route is ready for verified jobs.{% else %}Automatic submission is not yet cleared for the current jobs. Genesis can continue finding and preparing matches, but it will not claim an application was sent without employer confirmation.{% endif %}</p>
+</section>
+<section class="morning-guide" aria-label="My morning checklist">
+  <h2>Start here each morning</h2>
+  <p>Genesis searches at 7:00 AM, prepares resumes at 8:30 AM, and sends the daily email at 9:15 AM. Check these in order.</p>
+  <ol class="morning-steps">
+    <li><a href="/automatic-applications/questions/attention"><strong>1. Fix anything needing attention</strong></a><span>Answer questions, sign in where needed, or review failed preparation.</span></li>
+    <li><a href="/jobs?sort=match"><strong>2. Look at my best job matches</strong></a><span>Open promising jobs and use Help me apply.</span></li>
+    <li><a href="/application-queue"><strong>3. Review prepared applications</strong></a><span>Check resumes and complete employer forms when ready.</span></li>
+    <li><a href="/application-readiness-report"><strong>4. Check what's still left</strong></a><span>View the day's readiness report and outstanding tasks.</span></li>
+  </ol>
+  <p class="morning-hint">A prepared application is not an employer submission. Only record an application as submitted after receiving confirmation.</p>
+</section>
+{% if home_question_counts %}
+<section class="simple-agent-next" id="home-question-status" aria-label="Question review status">
+  <h2>Application answers to review</h2>
+  <p><strong>{{ home_question_counts.written_answers_needed }}</strong> written answer(s) need review · <strong>{{ home_question_counts.approved_local_drafts }}</strong> written draft(s) approved locally.</p>
+  <p><strong>{{ home_question_counts.recognized_answers_ready }}</strong> recognized answer(s) available · <strong>{{ home_question_counts.other_manual_reviews }}</strong> other manual item(s).</p>
+  <p><a href="/automatic-applications/questions">Review my application questions</a></p>
+  <p class="muted">These counts cover current local preparation records only. An approved draft is not an employer-validated answer or submitted application.</p>
+</section>
+{% endif %}
+<section class="simple-agent-jobs" aria-label="Jobs recommended for you">
+  <div class="simple-agent-heading"><h2>Jobs I found for you</h2><a href="/automatic-applications">See all matches</a></div>
+  {% for job in priority_jobs[:3] %}
+  <div class="simple-agent-job"><div><strong>{{ job.title }}</strong><p>{{ job.company or 'Employer' }} · {{ job.match_score|round|int }}% preliminary match</p>{% if job.id in home_posting_alerts %}<p class="simple-agent-warning" role="status">{{ home_posting_alerts[job.id] }} — check the employer before applying</p>{% endif %}</div><a class="simple-agent-job-link" href="/applications/attended/{{ job.id }}">Help me apply</a></div>
+  {% else %}<p>No high-scoring matches yet. Genesis will continue searching.</p>{% endfor %}
+</section>
+<section class="simple-agent-next" aria-label="What Genesis needs from you">
+  <h2>Do I need to do anything?</h2>
+  {% if home_agent_status.controlled_pilot_uncertain_events %}
+  <p>There is an uncertain application attempt that needs checking before anything can be retried. <a href="/applications/release-check">See application status</a>.</p>
+  {% elif home_agent_status.missing_contact_confirmation_fields %}
+  <p>One or more contact details need reconfirming. <a href="/automatic-applications/contact-confirmations">Review contact details</a>.</p>
+  {% else %}<p>You don't need to approve each job Genesis finds. Some employers still require a human step such as CAPTCHA or a missing application answer. <a href="/applications/release-check">See what is holding up automatic applications</a>.</p>{% endif %}
+</section>
+<details class="simple-agent-advanced" id="advanced-dashboard"><summary>Advanced dashboard, detailed activity and diagnostics</summary>
+<h2>Job Search Overview</h2><p><a href="/application-readiness-report">Daily application readiness report — next review steps</a></p><p><a href="/system-health">View System Health</a></p><p class="muted">Your locally recorded opportunities and preparation activity. Applications are submitted manually.</p>
+{% if automation_notices|default([]) %}<aside role="status"><strong>Automation needs attention</strong><ul>{% for notice in automation_notices %}<li>{{ notice }}</li>{% endfor %}</ul><a href="/settings#activity-logs">View automation details</a></aside>{% endif %}
+{% include "job_queue_tabs.html" %}
+<div class="summary-cards">
+<a class="summary-card" href="/jobs?scope=all"><span>Jobs Found</span><strong>{{ overview.jobs_found }}</strong><small>All saved jobs, all time; includes Not Interested.</small><span class="card-arrow" aria-hidden="true">→</span></a>
+<a class="summary-card" href="/automatic-applications?view=prepared#preparation-history"><span>Applications Prepared</span><strong>{{ overview.prepared }}</strong><small>Distinct browser forms completed locally, all time. Not submissions.</small><span class="card-arrow" aria-hidden="true">→</span></a>
+<a class="summary-card" href="/automatic-applications?view=covers#cover-letters"><span>Cover Letters Generated</span><strong>{{ overview.covers }}</strong><small>Ready document versions, all time; excludes edited drafts.</small><span class="card-arrow" aria-hidden="true">→</span></a>
+<a class="summary-card" href="/automatic-applications?view=attention#attention"><span>Jobs Needing Attention</span><strong>{{ overview.attention_count }}</strong><small>Current open jobs with unresolved preparation issues.</small><span class="card-arrow" aria-hidden="true">→</span></a>
+</div>
+{% if home_attention_counts %}
+<section id="home-application-attention" aria-label="Application review summary">
+<h2>Application review — local preparation</h2>
+<p><a href="/automatic-applications/questions/attention"><strong>{{ home_attention_counts.all }}</strong> applications need review</a> in the current local queue.</p>
+<p><a href="/automatic-applications/questions/attention?category=authentication">Authentication: {{ home_attention_counts.authentication }}</a> ·
+<a href="/automatic-applications/questions/attention?category=failed_preparation">Failed preparations: {{ home_attention_counts.failed_preparation }}</a> ·
+<a href="/automatic-applications/questions/attention?category=missing_answers">Captured questions: {{ home_attention_counts.missing_answers }}</a> ·
+<a href="/automatic-applications/questions/attention?category=manual_review">Other manual review: {{ home_attention_counts.manual_review }}</a></p>
+<p class="muted">Distinct applications, each counted once in its highest-priority category. This does not indicate employer submission.</p>
+</section>
+{% endif %}
+<section id="application-review-progress" aria-label="Local application review progress">
+<h2>Review Progress</h2>
+<p><strong>{{ home_review_progress.cleared_locally }}</strong> previously flagged applications locally cleared ·
+<strong>{{ home_review_progress.outstanding }}</strong> currently outstanding</p>
+{% if home_review_progress.tracked %}
+<p>Locally cleared: {{ (100 * home_review_progress.cleared_locally / home_review_progress.tracked)|round|int }}% of {{ home_review_progress.tracked }} tracked applications.</p>
+{% else %}<p>No tracked application review records yet.</p>{% endif %}
+<p><a href="/automatic-applications/questions/progress-history">View Review Progress History</a></p>
+<p class="muted">Based on current local states and append-only audit history. Clearing a review flag does not mean an employer accepted or received an application. Only transitions to Form Completed or Awaiting Final Approval count as locally cleared; other historical states are not assumed resolved.</p>
+</section>
+<section id="daily-application-review" aria-label="Daily application review priorities">
+<h2>Daily Application Review</h2>
+<p class="muted">Up to five highest-priority applications from current local records, ordered by attention type and application ID. This is a review list, not a scheduled task or employer submission.</p>
+{% if home_daily_review %}
+<ol>
+{% for item in home_daily_review %}
+<li><a href="{{ item.review_url }}"><strong>{{ item.company or 'Employer' }} — {{ item.title or 'Position' }}</strong></a>
+(#{{ item.application_id }}) · {{ item.priority_label }} · {{ item.state }}
+{% if item.questions %} · {{ item.questions }} recorded question(s){% endif %}
+</li>
+{% endfor %}
+</ol>
+{% if home_attention_counts.all > home_daily_review|length %}<p><a href="/automatic-applications/questions/attention">View all {{ home_attention_counts.all }} applications requiring review</a></p>{% endif %}
+{% else %}<p>No current application review items were found.</p>{% endif %}
+</section>
+{% include "application_status_summary.html" %}
+<div class="quick-links"><a class="button" href="/automatic-applications">Open Applications</a><a class="button secondary" href="/jobs">Browse Jobs</a><a class="button secondary" href="/application-queue">Application Queue</a></div>
+<div class="dashboard-grid"><section><h2>High-priority opportunities</h2><p class="muted">Active jobs with saved scores ≥85. Scores may be preliminary; review the evidence.</p><ul class="clean-list">{% for job in priority_jobs %}<li><a href="/jobs/{{ job.id }}"><strong>{{ job.title }}</strong></a><br>{{ job.company or 'Employer not listed' }} · {{ job.location or 'Location not listed' }}<br><span class="badge">Saved career-match {{ '%.0f'|format(job.match_score) }} · verification requires review</span></li>{% else %}<li>No active opportunities currently meet this saved-score threshold.</li>{% endfor %}</ul><p><a href="/jobs?sort=match">View all opportunities</a> · <a href="/preliminary-matches">Review preliminary assessments</a></p></section>
+<section><h2>Needs your attention</h2><ul class="clean-list">{% for item in overview.attention %}<li><a href="{{ item.url }}">{{ item.job.company }} — {{ item.job.title }}</a><br>{{ item.reason }}</li>{% else %}<li>No unresolved preparation issues recorded for open jobs.</li>{% endfor %}</ul></section></div>
+<section><h2>Recent activity</h2><ul class="clean-list">{% for item in overview.recent %}<li><a href="{{ item.url }}">{{ item.text }}</a><br><small>Recorded {{ item.at }}</small></li>{% else %}<li>No recorded activity yet.</li>{% endfor %}</ul>{% for item in queue_items[:3] %}<p><a href="/application-queue/{{ item.id }}">Application Queue: {{ item.company }} — {{ item.title }}</a> · {{ item.state }} (not a submission)</p>{% endfor %}</section>
+</details>
+{% endblock %}

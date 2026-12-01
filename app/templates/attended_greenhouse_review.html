@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}Attended Browser Application | Genesis{% endblock %}
+{% block content %}
+<h1>Would you like help applying for this job?</h1><h2>{{ item.title }} — {{ item.company }}</h2>
+<p><strong>What Genesis will do:</strong> Open this exact application in a visible Chrome window on the Genesis desktop, fill confirmed contact information and attach the unchanged reviewed resume. You can inspect every answer and fill any required employer questions.</p>
+<p><strong>What Genesis will not do:</strong> Click Apply, choose disability/demographic declarations, bypass a CAPTCHA, assert an unknown fact, or mark the application submitted. You must solve any CAPTCHA yourself, click the employer's final Apply button, and check for confirmation.</p>
+{% if requested %}
+<p><strong>Browser launch requested.</strong> Look on the Genesis desktop for a new Chrome window. The page may take a moment to render; do not assume it opened until you can see it.</p>
+{% endif %}
+{% if active_browser %}
+<p><strong>An attended browser session may still be running.</strong> Close its Chrome window before launching another application.</p>
+{% endif %}
+{% if item.issues %}
+{% if 'Confirm prior applications outside Genesis' in item.issues %}
+<h3>Have you already applied for this exact job?</h3>
+<p>This helps prevent duplicate applications. Please choose only what you actually know.</p>
+<form method="post" action="/applications/attended/{{ item.job_id }}/history">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button type="submit" name="decision" value="confirmed_not_submitted">No, I haven't applied</button>
+<button type="submit" name="decision" value="confirmed_submitted">Yes, I already applied</button>
+<button type="submit" name="decision" value="unknown" class="secondary">I'm not sure</button>
+</form>
+{% if request.query_params.get('history')=='unknown' %}<p role="status">That's okay. We won't risk a duplicate. Check your email or existing applications, or choose another job.</p>{% endif %}
+{% endif %}
+{% set remaining=item.issues|reject('equalto','Confirm prior applications outside Genesis')|list %}
+{% if remaining %}<details><summary>Other details to resolve ({{ remaining|length }})</summary><ul>{% for issue in remaining %}<li>{{ issue }}</li>{% endfor %}</ul><p><a href="/applications/supervised-review/{{ item.job_id }}">Open detailed review</a></p></details>{% endif %}
+{% else %}
+<h2>Launch the visible, prefilled application</h2>
+<form method="post" action="/applications/attended/{{ item.job_id }}/launch">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label><input type="checkbox" name="confirmed" value="true" required> Yes, open the browser with my verified information and resume. I'll review the form before submitting it.</label>
+<button type="submit" {% if active_browser %}disabled{% endif %}>Open and prefill this application on Genesis</button>
+</form>
+{% endif %}
+<section class="simple-agent-next" aria-label="Other safe application options">
+<h2>Still want to apply?</h2>
+{% if item.official_posting_url %}
+{% if item.posting_warning %}<p class="simple-agent-warning">{{ item.posting_warning }}. Check the employer's current openings before trying again.</p>{% endif %}
+<p>If Genesis can't prefill this job, you can open the employer's posting yourself. The employer may have closed or moved the requisition; check that it is still accepting applications.</p>
+<p><a class="simple-agent-job-link" href="{{ item.official_posting_url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Open employer's job posting</a></p>
+{% if item.official_board_url %}<p><a href="{{ item.official_board_url }}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">View current openings at this employer</a></p>{% endif %}
+{% endif %}
+<p>After actually submitting on the employer's site, <a href="/jobs/{{ item.job_id }}#application-tracking">record the application in Genesis</a>. Opening the job listing alone does not mean you applied.</p>
+</section>
+<details><summary>More information</summary>
+<p><a href="/jobs/{{ item.job_id }}">Job details and resume</a> · <a href="/applications/supervised-review/{{ item.job_id }}">Application review</a> · <a href="/applications/release-check">Release safeguards</a></p>
+</details>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Job ID Search | AI Job Agent{% endblock %}
+{% block content %}
+<h1>Job ID Search</h1>
+{% include "job_id_search_form.html" %}
+{% if lookup_error %}<p role="alert">{{ lookup_error }}</p>{% endif %}
+{% if found_job %}<section><h2>Job #{{ found_job.id }} — {{ found_job.title }}</h2><p>{{ found_job.company or 'Employer not listed' }} · {{ found_job.status or 'Status not recorded' }}{% if found_job.dismissed_at %} · Not Interested / Dismissed{% endif %}</p><a class="button" href="/jobs/{{ found_job.id }}">Open Job #{{ found_job.id }}</a></section>{% endif %}
+<p><a href="/jobs">Back to Jobs</a></p>
+{% endblock %}

@@ -1,0 +1,26 @@
+<section id="application-readiness" aria-labelledby="readiness-heading">
+<h2 id="readiness-heading">Application Readiness</h2>
+<p>Local assessment of candidate facts, documents, duplicate records and observed form requirements. Career-match and technical-compatibility scores are separate. Readiness is not submission; no personal information is sent to employers.</p>
+<div class="scroll"><div class="table-wrap"><table>
+<thead><tr><th>Employer / job</th><th>Career match</th><th>Technical compatibility</th><th>Readiness</th><th>Missing information / documents</th><th>Duplicate warning</th><th>Last assessment</th><th>Action</th></tr></thead><tbody>
+{% for row in candidates %}{% set result=row.readiness %}<tr>
+<td><a href="/jobs/{{ row.id }}">{{ row.company }} — {{ row.title }}</a></td>
+<td>{{ row.match_score if row.match_score is not none else 'Not scored' }}</td>
+<td>{{ row.compatibility_score if row.compatibility_score is not none else 'Unknown' }} · {{ row.compatibility_status }}</td>
+<td><strong>{{ result.status if result else 'Not assessed' }}</strong></td>
+<td>{% if result %}{% for item in result.missing_information %}<div>{{ item }}</div>{% endfor %}{% for item in result.missing_documents %}<div>{{ item }}</div>{% endfor %}{% if not result.missing_information and not result.missing_documents %}<span>None recorded</span>{% endif %}{% else %}Assess to identify gaps{% endif %}</td>
+<td>{% if result %}{% if result.duplicate_warnings.local_records %}{% for item in result.duplicate_warnings.local_records %}<div>{{ item.status }}</div>{% endfor %}{% elif result.duplicate_warnings.ambiguous_requisitions %}Similar requisition needs review{% else %}{{ result.duplicate_warnings.external_manual_status }}{% endif %}{% else %}Not checked{% endif %}
+{% if result and not result.duplicate_warnings.external_history_checked and result.status!='ALREADY_SUBMITTED' %}<details><summary>Record prior-application check</summary><form method="post" action="/automatic-applications/readiness/{{ row.id }}/external-history"><label>After checking applications outside this agent, select the accurate result <select name="decision" required><option value="confirmed_not_submitted">I confirm I have not submitted this application elsewhere</option><option value="confirmed_submitted">I confirm I previously submitted this application</option></select></label><label><input type="checkbox" name="confirmation" value="confirmed" required> This is my direct confirmation for this requisition.</label><button type="submit">Save application-history review</button></form></details>{% endif %}</td>
+<td>{{ result.assessed_at if result else '—' }}</td>
+<td><form method="post" action="/automatic-applications/readiness/{{ row.id }}"><button type="submit">{{ 'Refresh assessment' if result else 'Assess readiness' }}</button></form></td>
+</tr>{% else %}<tr><td colspan="8">No active saved-score opportunities are available for readiness review.</td></tr>{% endfor %}
+</tbody></table></div></div>
+<details><summary>What the readiness statuses mean</summary><ul>
+<li><strong>READY</strong>: local requirements and valid documents are present; verify that no application was submitted outside this agent before proceeding.</li>
+<li><strong>NEEDS_INFORMATION</strong>: an ordinary required factual answer is missing.</li>
+<li><strong>NEEDS_DOCUMENTS</strong>: a required valid local resume or cover letter is unavailable.</li>
+<li><strong>TECHNICALLY_UNSUPPORTED</strong>: the observed application platform or required technical page is not safely supported.</li>
+<li><strong>ALREADY_SUBMITTED</strong>: a matching local record contains explicit submission evidence.</li>
+<li><strong>MANUAL_REVIEW_REQUIRED</strong>: sensitive declarations, duplicates, uncertain outside-agent history, or unresolved inspection findings require your review.</li>
+</ul><p>Work authorization, sponsorship, demographics, disability/medical information, veteran status, criminal history, background-check consent, salary expectations, relocation commitments and legal attestations are never inferred or automatically answered. Optional sensitive fields remain unanswered.</p></details>
+</section>
