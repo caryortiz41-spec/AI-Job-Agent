@@ -179,3 +179,14 @@ only statuses, a PDF hash and unresolved review questions. It never authorizes
 applications or claims that a public Disney careers listing means the employer
 application backend is currently accepting completed submissions. Credentials,
 production-media knowledge and on-call requirements still need human review.
+
+### Disney review PDF integrity binding
+
+The private Disney resume generator now records SHA-256 hashes of both the
+rendered PDF and the original Markdown in its owner-only source JSON. Run
+`python3 -m app.disney_final_preflight` to verify both hashes together with
+career-profile provenance. A readable but substituted PDF, altered Markdown,
+or older draft missing either digest fails integrity review and must be
+regenerated. The hashes never authorize submission or prove the live employer
+form accepts applications. No private PDF, JSON or contact value belongs in
+Git history.

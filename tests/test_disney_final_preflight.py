@@ -10,10 +10,14 @@ GOOD_JOB={'id':398,'title':'Production Systems Engineer',
           'url':'https://www.disneycareers.com'+EXPECTED_JOB_PATH,
           'status':'New','dismissed_at':None,'salary_min':97500}
 CONTACTS=[{'key':key,'status':'Current saved answer'} for key in ('email','phone','linkedin')]
-DRAFT={'provenance':{'job_id':398,'profile_sha256':hashlib.sha256(PROFILE.encode()).hexdigest(),
-                    'contact_keys_inserted':['email','phone']}}
 PDF=_build(['# Example Applicant','## Professional Experience','- Documented IT support.',
             '*PRIVATE REVIEW DRAFT — not approved for employer submission.*'],10,13)
+MARKDOWN='# Example Applicant\n## Professional Experience\n- Documented IT support.\n'
+DRAFT={'markdown':MARKDOWN,'provenance':{
+    'job_id':398,'profile_sha256':hashlib.sha256(PROFILE.encode()).hexdigest(),
+    'rendered_pdf_sha256':hashlib.sha256(PDF).hexdigest(),
+    'rendered_markdown_sha256':hashlib.sha256(MARKDOWN.encode()).hexdigest(),
+    'contact_keys_inserted':['email','phone']}}
 
 class DisneyFinalPreflightTests(unittest.TestCase):
     def test_matching_data_still_not_approved(self):
@@ -21,6 +25,8 @@ class DisneyFinalPreflightTests(unittest.TestCase):
         self.assertTrue(r['exact_saved_job_identity_matches'])
         self.assertTrue(r['draft_profile_version_matches'])
         self.assertTrue(r['pdf_text_valid'])
+        self.assertTrue(r['pdf_hash_matches_private_source_record'])
+        self.assertTrue(r['markdown_hash_matches_private_source_record'])
         self.assertTrue(r['current_authorized_contacts_present_in_draft'])
         self.assertFalse(r['qualification_verified'])
         self.assertFalse(r['application_approved'])
@@ -36,6 +42,28 @@ class DisneyFinalPreflightTests(unittest.TestCase):
         self.assertFalse(r['draft_profile_version_matches'])
         self.assertFalse(r['current_authorized_contacts_present_in_draft'])
         self.assertFalse(r['application_approved'])
+    def test_replaced_readable_pdf_fails_source_digest(self):
+        other=_build(['# Example Applicant','## Professional Experience',
+                      '- A different document.',
+                      '*PRIVATE REVIEW DRAFT — not approved for employer submission.*'],10,13)
+        result=assess(GOOD_JOB,PROFILE,DRAFT,other,CONTACTS)
+        self.assertTrue(result['pdf_text_valid'])
+        self.assertFalse(result['pdf_hash_matches_private_source_record'])
+        self.assertFalse(result['application_approved'])
+
+    def test_changed_sidecar_markdown_fails_digest(self):
+        altered=dict(DRAFT,markdown='Altered private draft')
+        result=assess(GOOD_JOB,PROFILE,altered,PDF,CONTACTS)
+        self.assertFalse(result['markdown_hash_matches_private_source_record'])
+        self.assertTrue(result['pdf_hash_matches_private_source_record'])
+
+    def test_legacy_sidecar_without_digest_fails_closed(self):
+        old={'provenance':{'job_id':398,'profile_sha256':hashlib.sha256(PROFILE.encode()).hexdigest(),
+                           'contact_keys_inserted':['email','phone']}}
+        result=assess(GOOD_JOB,PROFILE,old,PDF,CONTACTS)
+        self.assertFalse(result['pdf_hash_matches_private_source_record'])
+        self.assertFalse(result['markdown_hash_matches_private_source_record'])
+
     def test_corrupt_pdf_does_not_pass(self):
         r=assess(GOOD_JOB,PROFILE,DRAFT,b'not a PDF',CONTACTS)
         self.assertFalse(r['pdf_text_valid'])

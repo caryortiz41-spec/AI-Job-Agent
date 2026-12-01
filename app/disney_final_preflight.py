@@ -25,6 +25,15 @@ def assess(job, profile, draft, pdf_bytes, contacts, *, current_path=EXPECTED_JO
     provenance=draft.get('provenance') if isinstance(draft,dict) else None
     provenance=provenance if isinstance(provenance,dict) else {}
     source=hashlib.sha256(profile.encode()).hexdigest()
+    expected_pdf_hash=provenance.get('rendered_pdf_sha256')
+    pdf_hash=hashlib.sha256(pdf_bytes).hexdigest()
+    pdf_bound_to_source=(isinstance(expected_pdf_hash,str)
+                         and len(expected_pdf_hash)==64
+                         and expected_pdf_hash==pdf_hash)
+    source_md=draft.get('markdown') if isinstance(draft,dict) else None
+    markdown_bound_to_source=(isinstance(source_md,str)
+                              and provenance.get('rendered_markdown_sha256')==
+                              hashlib.sha256(source_md.encode()).hexdigest())
     parsed=urlsplit(job.get('url') or '')
     exact_job=(job.get('id')==JOB_ID and job.get('title')=='Production Systems Engineer'
                and parsed.scheme=='https' and parsed.hostname==EXPECTED_HOST
@@ -54,6 +63,8 @@ def assess(job, profile, draft, pdf_bytes, contacts, *, current_path=EXPECTED_JO
     if not exact_job:warnings.append('Saved Disney job identity or official URL does not match the reviewed requisition')
     if not active:warnings.append('Job is no longer an active saved lead')
     if not correct_source:warnings.append('Resume was built from a different career profile or requisition')
+    if not pdf_bound_to_source or not markdown_bound_to_source:
+        warnings.append('PDF or Markdown draft is not hash-bound to its original source; regenerate it')
     if not valid_pdf or not pdf_has_review_stamp:warnings.append('Resume PDF requires regeneration or inspection')
     if not correctly_inserted:warnings.append('Email/phone values require regeneration from current authorized answers')
     if not salary_floor_ok:warnings.append('Salary floor not established by saved employer information')
@@ -70,6 +81,8 @@ def assess(job, profile, draft, pdf_bytes, contacts, *, current_path=EXPECTED_JO
             'exact_saved_job_identity_matches':exact_job,
             'saved_job_active':active,
             'draft_profile_version_matches':correct_source,
+            'pdf_hash_matches_private_source_record':pdf_bound_to_source,
+            'markdown_hash_matches_private_source_record':markdown_bound_to_source,
             'pdf_text_valid':valid_pdf,'pdf_pages':pages,
             'pdf_marked_review_only':pdf_has_review_stamp,
             'contact_status_by_key':statuses,
@@ -112,6 +125,7 @@ def main():
     print('JOB_IDENTITY',result['exact_saved_job_identity_matches'],
           'PROFILE_MATCH',result['draft_profile_version_matches'],
           'PDF_VALID',result['pdf_text_valid'],
+          'PDF_SOURCE_BOUND',result['pdf_hash_matches_private_source_record'],
           'CONTACTS_CURRENT',result['current_authorized_contacts_present_in_draft'])
     print('REMAINING_REVIEW_ACTIONS',len(result['next_review_actions']),
           'APPLICATIONS_SUBMITTED',result['applications_sent'])

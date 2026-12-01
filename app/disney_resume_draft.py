@@ -114,7 +114,6 @@ def run(*,profile_path=RESUME_PATH,output_dir=OUTPUT_DIR,authorized_answers=None
     target.chmod(0o700)
     stamp=datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S_%f')
     base=target/f'job_{JOB_ID}_disney_resume_review_{stamp}'
-    md=save_private({'markdown':markdown,'provenance':audit},base.with_suffix('.json'))
     pdf_bytes=None
     for size,leading in ((10,13),(9.5,12),(9,11.5)):
         pdf_bytes=_build(markdown.splitlines(),size,leading)
@@ -124,9 +123,18 @@ def run(*,profile_path=RESUME_PATH,output_dir=OUTPUT_DIR,authorized_answers=None
         raise ValueError('Resume exceeds two readable pages; no PDF published')
     if not all((p.extract_text() or '').strip() for p in pages):
         raise ValueError('Resume PDF must contain selectable text')
+    # Bind the immutable PDF bytes to the source-only sidecar before making
+    # either document available for review. A replaced PDF cannot pass preflight.
+    audit['rendered_pdf_sha256']=hashlib.sha256(pdf_bytes).hexdigest()
+    audit['rendered_markdown_sha256']=hashlib.sha256(markdown.encode()).hexdigest()
     pdf_path=base.with_suffix('.pdf')
     with pdf_path.open('xb') as fp:fp.write(pdf_bytes)
     pdf_path.chmod(0o600)
+    try:
+        md=save_private({'markdown':markdown,'provenance':audit},base.with_suffix('.json'))
+    except Exception:
+        pdf_path.unlink()
+        raise
     return {'json':md,'pdf':pdf_path,'pages':len(pages),'source_facts':len(audit['source_fact_ids']),
             'approved':False,'sent':False}
 
