@@ -46,3 +46,11 @@ The correct next pilot is a **single user-reviewed compatible posting**, with
 explicit per-posting authorization and a verified employer confirmation.
 Do not infer submission from a locally prepared resume, a simulated POST,
 or a dashboard status alone.
+
+## Dependency snapshot
+
+`requirements.txt` lists direct dependencies installed in the working Genesis
+virtual environment. `requirements-browser.txt` separately pins Playwright.
+This is a **reference snapshot**, not a complete, independently verified lockfile.
+Fresh-machine installation, browser setup, systemd paths, and local data bootstrap
+must be validated before describing this repository as deployable.
