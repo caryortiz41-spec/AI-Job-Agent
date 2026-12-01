@@ -26,7 +26,42 @@ class CandidateInventoryTests(unittest.TestCase):
         job=dict(JOB,id=9,match_score=70,dismissed_at=None)
         result=inventory([job],PROFILE,RULES)
         self.assertEqual(result['score_eligible_jobs'],0)
-        self.assertEqual(result['preliminary_issue_counts']['BELOW_SCORE_THRESHOLD_OR_UNKNOWN'],1)
+        self.assertEqual(result['preliminary_issue_counts']['BELOW_SCORE_THRESHOLD'],1)
+        self.assertEqual(result['scored_below_threshold'],1)
+
+    def test_unscored_review_not_misrepresented_as_low_score(self):
+        job=dict(JOB,id=71,match_score=None,dismissed_at=None)
+        report=inventory([job],PROFILE,RULES,review_job_ids={71})
+        self.assertEqual(report['unscored_active_jobs'],1)
+        self.assertEqual(report['unscored_with_existing_review'],1)
+        self.assertEqual(report['scored_below_threshold'],0)
+        self.assertEqual(report['unscored_available_for_first_assessment'],0)
+        self.assertEqual(report['candidate_job_ids'],[])
+
+    def test_unscored_without_review_can_be_considered_not_automatically_scored(self):
+        job=dict(JOB,id=78,match_score=None,dismissed_at=None)
+        report=inventory([job],PROFILE,RULES)
+        self.assertEqual(report['unscored_available_for_first_assessment'],1)
+        self.assertEqual(report['score_eligible_jobs'],0)
+        self.assertEqual(report['applications_submitted'],0)
+
+    def test_existing_verification_join_prevents_claim_of_new_scoring(self):
+        db=create_engine('sqlite:///:memory:')
+        try:
+            with db.begin() as conn:
+                conn.exec_driver_sql('''CREATE TABLE jobs (id INTEGER PRIMARY KEY,title TEXT,description TEXT,url TEXT,
+                    match_score REAL,category TEXT,salary_min INTEGER,salary_max INTEGER,location TEXT,status TEXT,dismissed_at TEXT)''')
+                conn.exec_driver_sql('''CREATE TABLE match_verifications (job_id INTEGER, status TEXT, attempts INTEGER)''')
+                for id in (41,42):
+                    conn.execute(__import__('sqlalchemy').text('''INSERT INTO jobs VALUES(:id,'IT Manager',:description,
+                    'https://job-boards.greenhouse.io/example/jobs/42',NULL,'IT Management',90000,130000,
+                    'Remote - United States','New',NULL)'''),{'id':id,'description':JOB['description']})
+                conn.exec_driver_sql("INSERT INTO match_verifications VALUES(41,'needs_review',1)")
+            report=run(db_engine=db,profile=PROFILE,rules=RULES)
+            self.assertEqual(report['unscored_active_jobs'],2)
+            self.assertEqual(report['unscored_with_existing_review'],1)
+            self.assertEqual(report['unscored_available_for_first_assessment'],1)
+        finally:db.dispose()
 
     def test_db_is_not_modified(self):
         db=create_engine('sqlite:///:memory:')

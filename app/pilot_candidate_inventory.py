@@ -9,13 +9,18 @@ from collections import Counter
 import json
 import math
 from urllib.parse import urlsplit
-from sqlalchemy import text
+from sqlalchemy import inspect,text
 from app.standing_match_screen import screen
 
 HOSTS=frozenset(('boards.greenhouse.io','job-boards.greenhouse.io'))
 
-def inventory(jobs,profile,rules):
+def inventory(jobs,profile,rules,*,review_job_ids=()):
     reasons=Counter()
+    reviews=set(review_job_ids)
+    unscored=0
+    unscored_with_review=0
+    unscored_ready_for_first_assessment=0
+    low_scored=0
     platform=Counter()
     active=0
     score_eligible=0
@@ -29,8 +34,23 @@ def inventory(jobs,profile,rules):
             continue
         active+=1
         score=job.get('match_score')
-        if type(score) not in (int,float) or not math.isfinite(score) or score<floor:
-            reasons['BELOW_SCORE_THRESHOLD_OR_UNKNOWN']+=1
+        if score is None:
+            unscored+=1
+            if job.get('id') in reviews:
+                unscored_with_review+=1
+                reasons['UNSCORED_REQUIRES_EVIDENCE_REVIEW']+=1
+            elif isinstance(job.get('description'),str) and len(job['description'].strip())>=150:
+                unscored_ready_for_first_assessment+=1
+                reasons['UNSCORED_FIRST_ASSESSMENT_POSSIBLE']+=1
+            else:
+                reasons['UNSCORED_DESCRIPTION_MISSING']+=1
+            continue
+        if type(score) not in (int,float) or not math.isfinite(score) or not 0<=score<=100:
+            reasons['INVALID_SAVED_SCORE_REQUIRES_REVIEW']+=1
+            continue
+        if score<floor:
+            low_scored+=1
+            reasons['BELOW_SCORE_THRESHOLD']+=1
             continue
         score_eligible+=1
         result=screen(job,profile,rules)
@@ -56,6 +76,10 @@ def inventory(jobs,profile,rules):
     return {'mode':'offline_read_only_saved_job_inventory',
             'active_jobs_checked':active,
             'score_threshold':floor,
+            'unscored_active_jobs':unscored,
+            'unscored_with_existing_review':unscored_with_review,
+            'unscored_available_for_first_assessment':unscored_ready_for_first_assessment,
+            'scored_below_threshold':low_scored,
             'score_eligible_jobs':score_eligible,
             'preliminary_eligible_jobs':preliminary,
             'supported_host_candidates_for_read_only_inspection':employer_forms,
@@ -78,7 +102,11 @@ def run(db_engine=None,profile=None,rules=None):
         rows=[dict(r) for r in db.execute(text('''SELECT id,title,description,url,match_score,category,salary_min,salary_max,
                  location,status,dismissed_at FROM jobs WHERE dismissed_at IS NULL
                  AND status IN ('New','Interested')''')).mappings()]
-    return inventory(rows,profile,rules)
+        review_ids=set()
+        if inspect(db).has_table('match_verifications'):
+            review_ids={int(r[0]) for r in db.execute(text('''SELECT job_id FROM match_verifications
+                WHERE attempts>=1 OR status='verified' OR status='needs_review' ''')).all()}
+    return inventory(rows,profile,rules,review_job_ids=review_ids)
 
 def main():
     argparse.ArgumentParser(description='Offline saved-job pilot supply check').parse_args()

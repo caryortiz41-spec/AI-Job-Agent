@@ -88,3 +88,12 @@ no employer applications, and outputs only counts and saved job IDs (no URLs,
 names, or applicant information). These counts help distinguish a discovery
 problem from a form automation problem. Preliminary eligibility is never a
 verified match or a submission authorization.
+
+### Distinguish unscored jobs from poor-fit jobs
+
+The offline candidate inventory now separates valid below-threshold scores from
+unscored jobs awaiting an existing model-evidence review and from newly
+assessable unscored jobs. It **does not** automatically retry previous model
+assessment failures, change stored scores, or convert preliminary matches into
+verified qualifications. Address the evidence review queue rather than treating
+missing scores as evidence of poor fit.
