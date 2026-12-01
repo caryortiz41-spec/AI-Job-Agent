@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Review Application | AI Job Agent{% endblock %}
+{% block page_styles %}<style>body{font-family:Arial,sans-serif;color:#1e293b;background:#f3f6fb;margin:0}main{max-width:1100px;margin:30px auto;padding:0 20px}section{background:white;border-radius:12px;padding:22px;margin:20px 0}a{color:#164b94}button{font:inherit;padding:10px;background:#164b94;color:white;border:0;border-radius:6px}form{margin:16px 0}label{display:block;margin:10px 0}.warning{color:#92400e}.description{white-space:pre-wrap;overflow-wrap:anywhere}li{margin:8px 0}</style>{% endblock %}
+{% block content %}
+<h1>{{ job.company or 'Employer not listed' }} — {{ job.title }}</h1>
+<p>{{ job.location or 'Location not listed' }} |
+{% if job.salary_min is not none %}${{ '{:,}'.format(job.salary_min) }}{% endif %}
+{% if job.salary_max is not none %} – ${{ '{:,}'.format(job.salary_max) }}{% endif %}
+{% if job.salary_min is none and job.salary_max is none %}Compensation unknown{% endif %}</p>
+<section><h2>{{ entry.state|replace('_',' ')|title }}</h2>
+<p>Match evidence status: {{ assessment.status|replace('_',' ') }}.</p>
+{% if packet %}<p>Prepared resume: source-grounded generation completed. {{ 'Content fingerprints require review.' if problems else 'Associated source and resume fingerprints are current.' }}</p>{% endif %}
+<p>Saved score: {{ job.match_score if job.match_score is not none else 'None' }}. {{ assessment.explanation }}{% if assessment.preliminary_score is not none %} Preliminary assessment: {{ assessment.preliminary_score }}.{% endif %}</p>
+<p>Preparation approval and packet approval do not submit an application. Opening an employer page does not mark anything submitted.</p>
+{% for warning in warnings %}<p class="warning">{{ warning }}</p>{% endfor %}
+{% for problem in problems %}<p class="warning">{{ problem }}</p>{% endfor %}
+{% if duplicate %}<p class="warning">{{ duplicate }}</p>{% endif %}
+{% if entry.error %}<p class="warning">{{ entry.error }}</p>{% endif %}
+{% if application_url %}<p><a href="{{ application_url }}" target="_blank" rel="noopener noreferrer">{{ 'Open Application' if entry.state=='approved' else 'Employer application / posting' }}</a></p>{% endif %}
+{% if resume %}<p>Associated resume record #{{ resume.id }}:
+<a href="/jobs/{{ job.id }}/resume/history/{{ resume.id }}/download/pdf">Resume PDF</a> |
+<a href="/jobs/{{ job.id }}/resume/history/{{ resume.id }}/download/md">Resume Markdown</a></p>{% endif %}
+</section>
+{% if packet %}<section>{% if entry.state=='queued' %}<p>This previous packet is retained for reference. Fresh preparation and review are required before it can be approved.</p>{% endif %}<h2>Application summary and source-backed drafts</h2><p>{{ packet.notice }}</p>
+<h3>Source review notes</h3><ul>{% for note in packet.profile_review_notes %}<li>{{ note }}</li>{% else %}<li>No additional source review notes.</li>{% endfor %}</ul>
+<ul>{% for fact in packet.summary %}<li><strong>{{ fact.employer }}</strong>: {{ fact.source_text }} <small>({{ fact.evidence_id }})</small></li>{% endfor %}</ul>
+{% for draft in packet.draft_responses %}<h3>{{ draft.question }}</h3><ul>{% for fact in draft.facts %}<li>{{ fact.employer }}: {{ fact.source_text }} <small>({{ fact.evidence_id }})</small></li>{% else %}<li>No additional source-backed answer selected. Your input is required.</li>{% endfor %}</ul>{% endfor %}
+<h3>Missing information — answer personally on the employer page</h3><ul>{% for question in packet.manual_questions %}<li>{{ question }} <strong>Unanswered; your input required.</strong></li>{% endfor %}</ul>
+<p>Employer credentials, sensitive declarations and legal responses are not collected here.</p></section>{% endif %}
+<section><h2>Review actions</h2>
+{% if job.dismissed_at %}<p>This job is Not Interested. <a href="/jobs/{{ job.id }}">Restore it from job details</a> before requesting fresh preparation. Existing history and downloads are retained.</p>{% else %}
+{% if entry.state in ['queued','failed','ready_for_review','approved'] %}<form method="post" action="/application-queue/{{ entry.id }}/approve_preparation">
+<label><input type="checkbox" name="confirmed" value="yes" required> I reviewed the opportunity and its uncertainties. I approve local preparation only{% if packet %}; replace this packet with a new version for review{% endif %}.</label><button>Approve for Preparation</button></form>{% endif %}
+{% if entry.state=='preparing' %}<p>Preparing a new version. Refresh this page to check progress.</p>{% endif %}
+{% if entry.state=='queued' and entry.preparation_approved_at %}<p>If another model task is running, this entry stays queued for the next available preparation run.</p>{% endif %}
+{% if entry.state=='ready_for_review' and not problems and not duplicate %}<form method="post" action="/application-queue/{{ entry.id }}/approve"><label><input type="checkbox" name="confirmed" value="yes" required> I reviewed this specific resume and draft packet, checked career claims and uncertainty, and will answer all missing personal/legal questions myself. I approve it for manual application completion only.</label><button>Approve Reviewed Packet</button></form>{% endif %}
+{% if entry.state=='approved' and not problems and not duplicate %}<form method="post" action="/application-queue/{{ entry.id }}/mark_submitted"><label><input type="checkbox" name="confirmed" value="yes" required> I personally completed and submitted this application on the employer's website.</label><button>Mark Submitted</button></form>{% endif %}
+{% if entry.state=='externally_submitted' %}<p>Manual external submission confirmed {{ entry.submitted_at }}. Tracking record #{{ entry.application_history_id }}.</p>{% else %}<form method="post" action="/application-queue/{{ entry.id }}/skip"><label><input type="checkbox" name="confirmed" value="yes" required> Skip this opportunity without changing any application history.</label><button>Skip</button></form>{% endif %}
+{% if entry.state in ['skipped','failed'] %}<form method="post" action="/application-queue/{{ entry.id }}/requeue"><label><input type="checkbox" name="confirmed" value="yes" required> Return to the queue for a fresh review. Prior approvals will be cleared.</label><button>Requeue for Review</button></form>{% endif %}
+{% endif %}</section>
+<section><h2>Job description</h2><div class="description">{{ job.description or 'Description missing' }}</div></section>
+<section><h2>Queue activity</h2><ul>{% for item in events %}<li>{{ item.occurred_at }} — {{ item.action|replace('_',' ') }}: {{ item.from_state or 'new' }} → {{ item.to_state }}</li>{% endfor %}</ul></section>
+{% endblock %}

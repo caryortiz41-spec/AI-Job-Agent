@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Applications — Controlled Pilot{% endblock %}
+{% block content %}
+<h1>Controlled application pilot</h1>
+<p><a href="/automatic-applications">Applications and readiness</a> · <a href="/applications/auto-policy">Standing verified auto-apply policy</a></p>
+<p>Only SUBMITTED_VERIFIED counts as a verified submission. Prepared packages, authorization, failed attempts and uncertain outcomes are separate records.</p>
+<p><strong>Bulk and unattended live submission remain locked.</strong> A reviewed package with no blockers may be approved for one native-form submission attempt by entering the exact confirmation phrase below. JavaScript-only employers remain unsupported.</p>
+<form method="post" action="/applications/pilot/prepare"><input type="hidden" name="csrf" value="{{ csrf }}"><label>Saved job ID <input type="number" name="job_id" required min="1"></label><button>Prepare submission review</button></form>
+<p>States: {{ states|join(', ') }}</p>
+{% for row in items %}{% set p=row.package %}
+<section><h2>{{ p.company }} — {{ p.title }}</h2><p><strong>{{ row.state }}</strong> | {{ p.platform }} | {{ row.created_at }}</p><p><a href="{{ p.url }}">Original posting</a></p>
+<p>Readiness: {{ p.readiness }}</p><p>Reviewed version: {{ row.version }}</p>
+<h3>Candidate information and answers to transmit</h3><dl>{% for key,value in p['values'].items() %}<dt>{{ key }}</dt><dd>{{ value }}</dd>{% endfor %}</dl>
+<h3>Document versions</h3><ul>{% for key,doc in p.documents.items() %}<li>{{ key }}: {{ doc.filename }} | SHA-256 {{ doc.sha256 }}</li>{% endfor %}</ul>
+<h3>Duplicate check</h3><pre>{{ p.duplicate|tojson(indent=2) }}</pre>
+<h3>Required fields</h3><ul>{% for field in p.fields if field.required %}<li>{{ field.semantic or 'Unmapped field' }} ({{ field.type }})</li>{% endfor %}</ul>
+<h3>Blockers</h3><ul>{% for blocker in p.blockers %}<li>{{ blocker }}</li>{% else %}<li>No local blockers. Employer form will be revalidated before transmission.</li>{% endfor %}</ul>
+{% if row.state=='READY_FOR_REVIEW' and not p.blockers %}
+<form method="post" action="/applications/pilot/{{ row.id }}/submit" autocomplete="off">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ row.version }}"><input type="hidden" name="token" value="{{ row.review_token }}">
+<p><strong>Final real-employer action.</strong> This attempts to transmit the exact reviewed answers and document versions to {{ p.company }} for {{ p.title }}. No retry is automatic; unconfirmed outcomes require investigation. Only supported native forms can be submitted.</p>
+<label>Type <code>SUBMIT THIS APPLICATION</code> to approve this one attempt <input name="release_phrase" required autocomplete="off" placeholder="SUBMIT THIS APPLICATION"></label>
+<label><input type="checkbox" name="confirmed" value="true" required> I reviewed this exact employer posting, answers, attachments, and previous submission history, and authorize a single real application attempt.</label>
+<button type="submit">Authorize one real application attempt</button></form>
+{% endif %}
+<details><summary>Append-only attempt history and evidence</summary>{% for event in row.events %}<p>{{ event.occurred_at }} — {{ event.state }}</p><pre>{{ event.evidence_json }}</pre>{% endfor %}</details>
+<p>UNKNOWN_OUTCOME and interrupted SUBMITTING attempts require manual reconciliation. There is no automatic retry.</p></section>
+{% else %}<p>No pilot packages prepared.</p>{% endfor %}
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Assessment Review | Genesis AI Job Agent{% endblock %}
+{% block content %}
+<h1>Incomplete AI assessments</h1>
+<p>These opportunities have no defensible match score. Genesis will not assume a score, retry automatically, or treat an incomplete assessment as permission to apply.</p>
+<p><strong>{{ report.count }} incomplete assessments</strong>: {{ report.counts.legacy_format }} older-format responses; {{ report.counts.transport }} model connection interruptions; {{ report.counts.contradiction }} contradictory experience claims; {{ report.counts.other }} other.</p>
+<p><a href="/application-readiness-report">Return to daily readiness</a> · <a href="/settings#activity-logs">View activity logs</a></p>
+<table>
+<thead><tr><th>Job</th><th>Issue</th><th>Source evidence</th><th>Next action</th></tr></thead>
+<tbody>
+{% for item in report.rows %}
+<tr><td><a href="/jobs/{{ item.job_id }}">#{{ item.job_id }} {{ item.company }} — {{ item.title }}</a></td><td>{{ item.category_label }}</td><td>{{ item.diagnostic_provenance|replace("_", " ")|title }}</td><td>{{ item.recommendation }}. <a href="/jobs/{{ item.job_id }}">Review job</a></td></tr>
+{% else %}<tr><td colspan="4">No failed assessments recorded.</td></tr>{% endfor %}
+</tbody>
+</table>
+<p>This report is read-only. A deliberate individual reassessment may be performed by an administrator after checking the local model and source evidence.</p>
+{% endblock %}

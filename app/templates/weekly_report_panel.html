@@ -1,0 +1,6 @@
+<section class="panel" style="margin-top:24px" id="weekly-reports">
+<h2>Weekly Job Search Report</h2>
+<p>Local activity records for review. Submitted applications are separate from saved jobs and preparation.</p>
+<p><a href="/weekly-reports">Select a week, record activity, or generate weekly PDF</a> | <a href="/weekly-reports?period=current">Current week</a>{% if weekly_master_available %} | <a href="/weekly-reports/master.xlsx">Download Master Spreadsheet</a>{% endif %}</p>
+{% if weekly_report_history %}<h3>Recent report history</h3><ul>{% for report in weekly_report_history %}<li>{{ report.start_date }} – {{ report.end_date }} | Generated {{ report.generated_at }} | <a href="/weekly-reports/download/{{ report.id }}/xlsx">XLSX</a> | <a href="/weekly-reports/download/{{ report.id }}/pdf">PDF</a> | <a href="/weekly-reports/download/{{ report.id }}/snapshot">Source snapshot</a></li>{% endfor %}</ul>{% endif %}
+</section>

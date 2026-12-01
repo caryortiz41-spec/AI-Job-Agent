@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Verified Auto-Apply Policy | Genesis{% endblock %}
+{% block content %}
+<h1>Verified Auto-Apply — Standing Authorization</h1>
+<p><a href="/applications/pilot">Controlled application review</a> · <a href="/automatic-applications">Applications</a></p>
+{% if request.query_params.get('review_saved')=='1' %}<p role="status">Exact job-source review saved locally. No application was sent.</p>{% endif %}
+{% if request.query_params.get('updated')=='1' %}<p role="status">Local standing authorization updated. This change did not send an application.</p>{% endif %}
+<p><strong>Standing automatic submission permission: {{ 'Enabled' if policy.enabled else 'Disabled' }}</strong>.</p>
+<p>With your standing permission, Genesis may consider conservative preliminary career matches without an individual interest-approval click. Adequate compensation, confirmed location, verified contact details, an unchanged tailored resume, no duplicate evidence, a recognized employer form and current application facts are still required. These matches are not independent proof of qualifications. Narrowly verified Greenhouse JavaScript forms have an audited submission adapter, but none is currently production-proven. Workday, iCIMS, CAPTCHA-gated, and unrecognized forms remain excluded. Sensitive declarations, CAPTCHA, authentication and unknown salary require human review.</p>
+<ul>
+<li>Minimum preliminary match threshold: at least {{ policy.minimum_score }}%</li>
+<li>Salary floor: USD {{ policy.salary_floor }}</li>
+<li>Maximum one-time authorized application attempts per day: {{ policy.maximum_daily }} (hard cap 10)</li>
+<li>Unknown salary requires explicit exception approval: {{ 'Yes' if policy.unknown_salary_requires_approval else 'No' }}</li>
+<li>Optional independently reviewed job approvals: {{ verified }}</li>
+<li>Jobs you personally reviewed: {{ approved }}</li>
+{% for contact in contacts %}<li>{{ contact.key|replace('_',' ')|title }}: {{ contact.status }}</li>{% endfor %}
+</ul>
+<p>Even when enabled, a submission is not guaranteed. The runner stops on changed application fields, website restrictions, uncertain outcomes, failed validation, missing approvals, or a daily cap. There is no automatic retry after an authorized attempt.</p>
+<h2>Optional individual job-source review</h2>
+<p>Preliminary AI scores are not verified qualifications. You do not need to approve every routine match: Genesis can rely on standing permission for conservatively screened opportunities. Optional personal job review remains available, and no review alone submits an application.</p>
+<ul>{% for job in review_jobs %}<li><a href="/applications/auto-policy/job/{{ job.job_id }}">#{{ job.job_id }} {{ job.company }} — {{ job.title }}</a> ({{ job.score }}% preliminary) — {{ 'Current approved source' if job.source_approved else 'Standing-screened or needs exception review' }}</li>{% else %}<li>No open jobs meet the current preliminary score threshold.</li>{% endfor %}</ul>
+{% if policy.enabled %}
+<form method="post" action="/applications/auto-policy/change">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ policy.version }}">
+<input type="hidden" name="enabled" value="false">
+<button type="submit">Disable automatic employer submissions</button>
+</form>
+{% else %}
+<h2>Enable standing authorization</h2>
+<p>This authorizes real employer applications on your behalf for future jobs meeting every condition above. The applications are sent automatically when the daily workflow runs. Review the risks carefully: applications can transmit your contact details and tailored resume to employers without another click.</p>
+<form method="post" action="/applications/auto-policy/change" autocomplete="off">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ policy.version }}">
+<input type="hidden" name="enabled" value="true">
+<label>Type exactly <code>{{ phrase }}</code><input name="confirmation" required autocomplete="off" placeholder="{{ phrase }}"></label>
+<button type="submit">Enable guarded verified auto-apply</button>
+</form>
+{% endif %}
+<p>Standing authorization never allows Genesis to invent experience or answer missing employer declarations, and uncertain prior applications still need reconciliation. You can turn it off here at any time; an attempt already in progress may still require reconciliation.</p>
+{% endblock %}

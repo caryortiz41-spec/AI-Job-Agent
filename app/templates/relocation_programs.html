@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Relocation Incentives | Genesis AI Job Agent{% endblock %}
+{% block content %}
+<h1>Relocation incentives — MakeMyMove</h1>
+<p><strong>{{ report.number_of_programs }} curated programs.</strong> Last reviewed: {{ report.catalog_reviewed_on }}. <a href="{{ report.source_url }}" target="_blank" rel="noopener noreferrer">Browse all MakeMyMove programs</a>.</p>
+<p>Relocation incentives are not job vacancies. Advertised values may include cash and noncash benefits; eligibility is unverified. Genesis will not apply to these programs automatically.</p>
+<h2>Programs for local job seekers</h2>
+<p>These may be useful after securing qualifying local employment. Review income, location, residency, timing, and job requirements before planning a move.</p>
+<ul>
+{% for item in report.programs if item.type=='job_seeker' %}
+<li><strong><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.name }}</a></strong> — {{ item.location }} — up to USD {{ '{:,}'.format(item.value_usd) }} in advertised combined value. {{ item.eligibility_note }} <em>Eligibility not established.</em></li>
+{% endfor %}
+</ul>
+<section aria-label="Daily relocation crossreference">
+<h2>Daily job-to-relocation cross-reference</h2>
+{% if daily %}
+<p>Last scheduled report: {{ daily.generated_at }}. Saved geographic leads in that snapshot: {{ daily.total_job_leads }}. This reflects saved job records only and does not prove eligibility, an offer, or an incentive award.</p>
+{% if daily.new_job_lead_ids_by_program %}
+<p><strong>New exact-city job leads since the previous report:</strong></p>
+<ul>{% for program, ids in daily.new_job_lead_ids_by_program.items() %}{% for job_id in ids %}<li><a href="/jobs/{{ job_id }}">Job #{{ job_id }}</a> ({{ program }}) — location overlap only, review required</li>{% endfor %}{% endfor %}</ul>
+{% else %}<p>No newly matched jobs in the latest scheduled comparison.</p>{% endif %}
+{% else %}<p>No completed daily relocation cross-reference yet. This panel will populate after the scheduled job search.</p>{% endif %}
+</section>
+<h2>Saved jobs with exact-city overlap</h2>
+<p>These are geographic search leads, not program eligibility findings, confirmed job offers, or incentive approvals. Only explicit Evansville or Indianapolis job locations are matched. Region-wide programs need individual review.</p>
+{% for item in report.programs if item.type=='job_seeker' %}
+{% if overlaps[item.id] %}
+<h3>{{ item.name }}</h3>
+<ul>{% for job in overlaps[item.id] %}<li><a href="/jobs/{{ job.id }}">{{ job.title }} — {{ job.company }}</a> ({{ job.location }}) — preliminary match: {{ job.match_score if job.match_score is not none else 'Unscored' }}</li>{% endfor %}</ul>
+{% endif %}
+{% endfor %}
+<h2>Programs for existing remote workers</h2>
+<p>Remote-worker incentive programs generally require an existing portable remote job or qualifying self-employment. Looking for a remote job does not establish eligibility.</p>
+<ul>
+{% for item in report.programs if item.type=='remote_worker' %}
+<li><strong><a href="{{ item.url }}" target="_blank" rel="noopener noreferrer">{{ item.name }}</a></strong> — {{ item.location }} — up to USD {{ '{:,}'.format(item.value_usd) }} in advertised combined value. {{ item.eligibility_note }} <em>Eligibility not established.</em></li>
+{% endfor %}
+</ul>
+<p><strong>Review first:</strong> Verify the real cash component, deadlines, residence commitments, employment status, documentation, tax and repayment terms on the official program page. Incentives are not guaranteed income or employer salaries.</p>
+<p><a href="/jobs">Open Genesis jobs</a> · <a href="/automatic-applications">Application readiness</a></p>
+{% endblock %}

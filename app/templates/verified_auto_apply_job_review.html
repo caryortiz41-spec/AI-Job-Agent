@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Exact Job Review | Genesis Auto-Apply{% endblock %}
+{% block content %}
+<h1>Approve the exact job source and qualification match</h1>
+<p><a href="/applications/auto-policy">Back to auto-apply policy</a> · <a href="/qualification-review/{{ job.id }}">Qualification evidence review</a> · <a href="/jobs/{{ job.id }}">Job details</a></p>
+<h2>{{ job.company }} — {{ job.title }}</h2>
+<p>Location: {{ job.location }} · Saved match: {{ job.match_score }}% · Category: {{ job.category }}</p>
+<p>Salary: {{ job.salary_min if job.salary_min is not none else 'Unknown floor' }} to {{ job.salary_max if job.salary_max is not none else 'Unknown ceiling' }} annually (verify on posting)</p>
+<p><a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">Official job posting</a></p>
+<p>Current approved source version: <strong>{{ 'Verified by your earlier explicit review' if reviewed else 'No current source-bound approval' }}</strong>.</p>
+<section aria-label="Automated evidence summary">
+<h2>What Genesis found in your career history</h2>
+<p>This is a preparation summary, not verified eligibility. Genesis found {{ evidence.work_experience_leads|length }} overlapping work areas in your saved profile. It has not approved this application.</p>
+<p><strong>Salary:</strong> {{ evidence.salary_check }}</p>
+{% if evidence.work_experience_leads %}
+<ul>{% for item in evidence.work_experience_leads[:5] %}<li><strong>{{ item.topic }}</strong> — <span>{{ item.exact_profile_excerpt[:180] }}{% if item.exact_profile_excerpt|length>180 %}…{% endif %}</span></li>{% endfor %}</ul>
+{% else %}<p>No direct keyword overlaps were found; that does not mean you are unqualified.</p>{% endif %}
+{% if evidence.warnings %}<p><strong>Needs checking:</strong> {{ evidence.warnings|join('; ') }}</p>{% endif %}
+<details><summary>See exact source evidence and requirement clues</summary>
+{% for item in evidence.work_experience_leads %}<p><strong>{{ item.topic }}</strong> ({{ item.source_id }})</p><blockquote>{{ item.exact_profile_excerpt }}</blockquote>{% endfor %}
+{% for requirement in evidence.explicit_requirements %}<p><strong>{{ requirement.category }}</strong>: {{ requirement.posting_quote }}</p>{% endfor %}
+{% for requirement in evidence.labeled_qualifications %}<p><strong>{{ requirement.label }}</strong>: {{ requirement.posting_quote }}</p>{% endfor %}
+<p>Missing detected requirements do not mean the posting has no other requirements. Review its full description.</p>
+</details>
+</section>
+<p><strong>This is consequential.</strong> By approving, you confirm that you reviewed this exact job, its stated requirements, your qualifications and the displayed score. If automatic employer submission is separately enabled, Genesis may apply later without asking again, provided all safeguards pass. A changed posting invalidates this decision. No application is sent when you save this review.</p>
+<details><summary>Review the saved job description</summary><div style="white-space:pre-wrap">{{ job.description or 'No job description stored; do not approve.' }}</div></details>
+<form method="post" action="/applications/auto-policy/job/{{ job.id }}/review" autocomplete="off">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="source" value="{{ source }}">
+<label>Decision <select name="decision" required>
+<option value="" disabled selected>Select only after reviewing</option>
+<option value="approved">I verify my match and approve this job for the standing policy</option>
+<option value="rejected">I reject this job for automatic applications</option>
+</select></label>
+<label>Type exactly <code>{{ phrase }}</code><input type="text" name="phrase" autocomplete="off" required></label>
+<label><input type="checkbox" name="confirmed" value="true" required> I have personally reviewed the source and understand what approval authorizes.</label>
+<button type="submit">Save this job-source review only</button>
+</form>
+{% endblock %}

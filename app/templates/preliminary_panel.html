@@ -1,0 +1,17 @@
+<section class="panel" style="margin-top:24px">
+<h2>Strongest Preliminary AI Opportunities</h2>
+<p>Unverified AI estimates. Strength quotations are checked for new evaluations; relevance, gaps and scores still need human review. Automatic applications are disabled.</p>
+<p><a href="/preliminary-matches">All preliminary matches</a></p>
+{% for job in preliminary %}
+<article>
+<h3>{{ job.attempted_score }}/100 — {{ job.title }}</h3>
+<p>{{ job.company or "Employer not listed" }} | {{ job.location or "Location not listed" }} |
+{% if job.salary_min is not none %}${{ "{:,}".format(job.salary_min) }}{% endif %}
+{% if job.salary_max is not none %} up to ${{ "{:,}".format(job.salary_max) }}{% endif %}
+{% if job.salary_min is none and job.salary_max is none %}Salary undisclosed{% endif %}</p>
+<details><summary>Explanation, strengths and qualification gaps</summary><p style="white-space:pre-wrap">{{ job.review_reason or "Legacy score: detailed assessment unavailable. Manual review required." }}</p></details>
+<p><a href="/jobs/{{ job.id }}">Job details</a>
+{% if job.url and job.url.startswith(('https://', 'http://')) %} | <a href="{{ job.url }}" target="_blank" rel="noopener noreferrer">Employer posting</a>{% endif %}</p>
+</article>
+{% else %}<p>No preliminary rankings available yet. Run the local matcher.</p>{% endfor %}
+</section>

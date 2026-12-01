@@ -1,0 +1,27 @@
+<section class="agent-intro">
+  <p class="agent-kicker">YOUR AI JOB AGENT</p>
+  <h1>Hi! I found {{ candidates|length }} jobs that could be a good fit.</h1>
+  <p>Here are the strongest matches based on your experience. Would you like me to help you apply?</p>
+  <p class="agent-caveat">These scores are preliminary. I'll check your verified information and resume before opening an application.</p>
+  {% if auto_policy.enabled %}
+  <p class="agent-autopilot"><strong>Autopilot permission: ON.</strong> {{ auto_ready_count }} jobs currently pass conservative eligibility screening (employer form and duplicate checks still apply). No submission will be claimed without an employer confirmation. <a href="/applications/auto-policy">Pause autopilot</a></p>
+  {% else %}<p class="agent-autopilot"><strong>Autopilot permission: OFF.</strong> <a href="/applications/auto-policy">Review auto-apply settings</a></p>{% endif %}
+  {% if request.query_params.get('skipped')=='1' %}<p role="status" class="agent-success">Okay, I've removed that job from your suggestions.</p>{% endif %}
+</section>
+<section class="agent-results">
+{% for job in candidates %}
+  {% if loop.index==6 %}<details class="agent-more"><summary>Show {{ candidates|length - 5 }} more jobs</summary>{% endif %}
+  <article class="agent-option">
+    <div><h2>{{ job.title }}</h2><p class="agent-company">{{ job.company }}</p><p class="agent-meta">{{ job.match_score|round|int }}% preliminary match · <a href="/jobs/{{ job.id }}">Job details</a></p>{% if job.id in posting_warnings %}<p class="simple-agent-warning">{{ posting_warnings[job.id] }} — check the employer before applying</p>{% endif %}</div>
+    <div class="agent-buttons">
+      <a class="agent-yes" href="/applications/attended/{{ job.id }}">Yes, help me apply</a>
+      <form method="post" action="/automatic-applications/choice/{{ job.id }}/skip"><button type="submit" class="agent-no">No, skip</button></form>
+    </div>
+  </article>
+  {% if loop.last and candidates|length>5 %}</details>{% endif %}
+{% else %}
+  <p>Nothing currently meets the 75% match threshold. Genesis will continue its scheduled searches.</p>
+{% endfor %}
+</section>
+<p class="agent-disclaimer">Selecting <strong>Yes</strong> opens a short review. For supported jobs, Genesis can prefill the employer's application; you review it and complete the final submission. Standing permission can be enabled, but unattended submission proceeds only after source-based screening and compatible employer-form checks; none of the current top matches has passed all safeguards.</p>
+<details class="agent-advanced" id="advanced-application-controls"><summary>Advanced tools, approval history and troubleshooting</summary>

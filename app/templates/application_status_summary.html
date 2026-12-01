@@ -1,0 +1,10 @@
+{% if lifecycle_summary is defined and lifecycle_urls is defined %}
+<section id="application-status-summary"><h2>Application Status Summary</h2>
+<p>Current applied job records · {{ lifecycle_settings.threshold_days }} calendar days before inactivity. Inactivity is not employer rejection.</p>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">
+{% for key,label in [('awaiting','Awaiting Response'),('inactive','No Response / Inactive'),('rejected','Rejected'),('interviewing','Interviewing'),('offers','Offers')] %}
+<a class="metric-card lifecycle-card" data-lifecycle="{{ key }}" href="{{ lifecycle_urls[key] }}" style="padding:12px;border:1px solid #d6dfeb;border-radius:8px;background:#f8faff"><strong style="display:block;font-size:1.5rem">{{ lifecycle_summary[key] }}</strong>{{ label }}</a>
+{% endfor %}</div>
+<p><small>Awaiting Response includes applications awaiting date verification; no elapsed time is estimated for them.</small> <a href="/settings#application-lifecycle">Lifecycle settings</a></p>
+</section>
+{% endif %}

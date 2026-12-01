@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Genesis Release Acceptance | Local Job Agent{% endblock %}
+{% block content %}
+<section class="simple-agent-hero">
+  <p class="simple-agent-eyebrow">GENESIS STATUS</p>
+  <h1>Here's how your job agent is doing.</h1>
+  <p>Genesis can find and prepare job applications. Your permission is {{ 'ON' if result.automatic_submission_policy_enabled else 'OFF' }}, but a job is only counted as applied after verified employer confirmation.</p>
+  <div class="simple-agent-stats">
+    <div><strong>{{ result.active_saved_jobs }}</strong><span>Saved jobs</span></div>
+    <div><strong>{{ result.current_live_form_compatibility.job_count if result.current_live_form_compatibility else 0 }}</strong><span>Forms last checked</span></div>
+    <div><strong>{{ result.controlled_pilot_verified_events }}</strong><span>Verified auto-submissions</span></div>
+  </div>
+</section>
+<section class="simple-agent-next">
+  <h2>Can Genesis apply on its own right now?</h2>
+  {% if result.ready_for_unattended_greenhouse_auto_apply %}
+  <p>Eligible jobs can proceed after all verification and duplicate checks pass.</p>
+  {% else %}<p><strong>Not yet for the current matches.</strong> The employer websites need extra steps or have application forms that Genesis cannot safely submit unattended. Your saved permission stays in place; there is nothing to approve for every search result.</p>{% endif %}
+</section>
+<section class="simple-agent-next" aria-label="Current employer application handoffs">
+  <h2>What do I need to do?</h2>
+  {% if result.missing_contact_confirmation_fields %}
+  <p><a href="/automatic-applications/contact-confirmations">Confirm your application contact details</a> before applying.</p>
+  {% endif %}
+  {% if result.controlled_pilot_uncertain_events %}
+  <p><strong>Check uncertain submission outcomes before retrying.</strong> See Advanced details below.</p>
+  {% endif %}
+  {% if handoff.fresh and handoff.rows %}
+  <p><strong>{{ handoff.count }} inspected jobs need a human review before unattended application can be considered.</strong> These checks do not prove qualification, open a new employer application, or submit anything.</p>
+  {% for item in handoff.rows %}
+  <div class="simple-agent-job">
+    <div>
+      <strong>{{ item.company }} — {{ item.title }}</strong>
+      <p>{{ item.label }}. {{ item.instruction }}</p>
+      {% if item.preliminary_score is not none %}<p>{{ item.preliminary_score|round|int }}% saved preliminary match (not verified eligibility)</p>{% endif %}
+    </div>
+    <a class="simple-agent-job-link" href="/applications/attended/{{ item.job_id }}">Review this job</a>
+  </div>
+  {% endfor %}
+  {% elif not handoff.fresh %}
+  <p>The latest employer-form check is missing or older than 36 hours. No current form availability can be assumed. <a href="/automatic-applications">Review jobs manually</a>.</p>
+  {% else %}
+  <p>No current form results to review. <a href="/automatic-applications">Browse your saved job matches</a>.</p>
+  {% endif %}
+  <p><a class="simple-agent-job-link" href="/">Back to my job agent</a></p>
+</section>
+<details class="simple-agent-advanced" id="advanced-release-status"><summary>Advanced technical status and troubleshooting</summary>
+<h2>Genesis release acceptance — safe test candidate</h2>
+<p><strong>Current channel: {{ result.release_channel }}</strong>. This is a read-only status page. It does not run employer applications, update permissions, or change saved answers.</p>
+<h2>Testing status</h2>
+<ul>
+<li>Safe for synthetic mock testing: <strong>{{ 'Yes' if result.safe_for_mock_testing else 'No' }}</strong></li>
+<li>Ready for unattended live Greenhouse applications: <strong>{{ 'Yes' if result.ready_for_unattended_greenhouse_auto_apply else 'No' }}</strong></li>
+<li>Live JavaScript Greenhouse executor: <strong>{{ result.greenhouse_js_real_submission_status }}</strong></li>
+<li>Native-form live executor: {{ result.native_live_submission_status }}</li>
+<li>Standing automatic submission permission: {{ 'Enabled' if result.automatic_submission_policy_enabled else 'Disabled' }}</li>
+<li>Global live release: {{ 'Locked' if result.global_live_release_locked else 'Configured' }}</li>
+<li>Verified controlled-pilot submissions: {{ result.controlled_pilot_verified_events }}</li>
+<li>Authorized controlled-pilot attempts: {{ result.controlled_pilot_authorized_events }}</li>
+<li>Uncertain controlled-pilot outcomes: {{ result.controlled_pilot_uncertain_events }}</li>
+</ul>
+<h2>Current live employer-form compatibility</h2>
+{% if result.current_live_form_compatibility %}
+<p>The most recent read-only check inspected {{ result.current_live_form_compatibility.job_count }} saved high-scoring job forms. <strong>{{ result.current_live_form_compatibility.preliminary_screen_passed_count|default(0) }} passed conservative standing-consent screening; {{ result.current_live_form_compatibility.form_supported_count }} have a recognized JavaScript submission form.</strong> No candidate values were entered and no applications were sent.</p>
+<details><summary>See the per-job compatibility results</summary>
+<ul>{% for row in result.current_live_form_compatibility.rows %}<li><strong>#{{ row.job_id }} {{ row.company }} — {{ row.title }}</strong>: {{ row.form_reason|replace('_',' ')|lower }}{% if row.salary_review %}; {{ row.salary_review }}{% endif %}{% if row.preliminary_screen_reasons %}; screening: {{ row.preliminary_screen_reasons|join(', ') }}{% endif %}</li>{% endfor %}</ul>
+</details>
+{% else %}<p>Live form compatibility has not been checked. The scheduled agent does not assume a posting is compatible without a fresh safe preflight.</p>{% endif %}
+<h2>Configured safeguards</h2>
+<ul>
+<li>Minimum match: {{ result.minimum_match }}%</li>
+<li>Minimum salary: USD {{ result.salary_floor }} per year</li>
+<li>Maximum employer application attempts per day: {{ result.daily_attempt_cap }}</li>
+<li>Unlisted salary requires exception review: {{ 'Yes' if result.unknown_salary_requires_approval else 'No' }}</li>
+<li>Current saved jobs: {{ result.active_saved_jobs }}</li>
+<li>Historical source-bound approval events: {{ result.source_bound_approval_event_count }}</li>
+</ul>
+<h2>Outstanding release blockers</h2>
+<ol>{% for issue in result.release_blockers %}<li>{{ issue }}</li>{% else %}<li>No currently detected release blockers.</li>{% endfor %}</ol>
+<h2>Contact confirmation status</h2>
+<ul>{% for entry in result.contact_confirmations %}<li>{{ entry.key|title }}: {{ entry.status }}</li>{% endfor %}</ul>
+<h2>Safe hands-on testing</h2>
+<p>Run this in a Genesis terminal to execute isolated synthetic application fixtures. This command does not submit to any employer:</p>
+<pre>cd ~/AI-Job-Agent
+.venv/bin/python -m app.release_acceptance --smoke</pre>
+<p>Open <a href="/applications/supervised-review/71">UPSTACK review</a>, <a href="/applications/auto-policy">standing authorization review</a>, or <a href="/relocation-programs">MakeMyMove programs</a>.</p>
+<p>Test outcomes, even verified localhost confirmations, must never be counted as real employer submissions. Review and reconfirm answers before any future live release.</p>
+</details>
+{% endblock %}

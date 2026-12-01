@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}System Health | AI Job Agent{% endblock %}
+{% block content %}
+<h1>System Health</h1>
+<p class="muted">Read-only snapshot of locally recorded automation and review activity. Checking this page does not start jobs, retry processes, send emails, or submit applications. Receipt dates are recorded in the workflow; older receipts are marked as such.</p>
+<section><h2>Scheduled workflow status</h2>
+{% for run in health.workflows %}<article>
+<h3>{{ run.label }}</h3>
+<p><strong>{{ run.status }}</strong>{% if run.stale %} — older recorded run{% endif %}</p>
+<p>Recorded day: {{ run.day or 'Not recorded' }} · Runs: {{ run.runs }} · Last receipt: {{ run.last_updated or 'Not recorded' }}</p>
+{% if run.stages %}<details><summary>View {{ run.stages|length }} recorded stage statuses</summary>
+<table><thead><tr><th>Stage</th><th>Status</th><th>Recorded completion</th></tr></thead><tbody>
+{% for stage in run.stages %}<tr><td>{{ stage.name }}</td><td>{{ stage.status }}</td><td>{{ stage.finished_at or 'Not recorded' }}</td></tr>{% endfor %}
+</tbody></table></details>{% endif %}
+</article>{% endfor %}
+<p><a href="/settings#scheduled-tasks">Scheduled task configuration</a> · <a href="/settings#activity-logs">Activity history</a></p></section>
+<section id="resume-next-readiness"><h2>Tomorrow's Resume Readiness</h2>
+<p>Read-only snapshot for the next scheduled resume preparation. Candidate availability and service state can change before the timer fires; approved queue work is processed before the ordinary candidate list.</p>
+<p>Timer: <strong>{{ health.resume_readiness.timer_state }}</strong> · Enabled: <strong>{{ health.resume_readiness.timer_enabled }}</strong> · Next scheduled activation: <strong>{{ health.resume_readiness.next_run }}</strong></p>
+<p>Resume-drafting candidates: <strong>{{ health.resume_readiness.eligible_count }}</strong> · Not deferred: <strong>{{ health.resume_readiness.ready_count }}</strong> · Deferred: <strong>{{ health.resume_readiness.deferred_count }}</strong> · Requiring application approval: <strong>{{ health.resume_readiness.application_review_count }}</strong> · Ollama endpoint: <strong>{{ health.resume_readiness.ollama }}</strong></p>
+{% if health.resume_readiness.next_candidate %}<p>First ordinary candidate if still eligible: <a href="/jobs/{{ health.resume_readiness.next_candidate.job_id }}">{{ health.resume_readiness.next_candidate.company or 'Employer' }} — {{ health.resume_readiness.next_candidate.title or 'Position' }} (#{{ health.resume_readiness.next_candidate.job_id }})</a></p>{% else %}<p>No ordinary resume candidate is currently ready.</p>{% endif %}
+<p>Previous scheduled service result: {{ health.resume_readiness.service_result }}.</p>
+<p>Today's cached resume selection: <strong>{{ health.resume_readiness.selection_status }}</strong>. A cached selection will not automatically be replaced during retries.</p>
+<p class="muted">A candidate qualified for resume drafting is not automatically approved for an employer application. Unknown compensation and other application questions still require review.</p>
+{% if health.resume_readiness.notices %}<ul>{% for message in health.resume_readiness.notices %}<li>{{ message }}</li>{% endfor %}</ul>{% else %}<p>No known readiness warnings from these checks.</p>{% endif %}
+<p class="muted">This does not predict successful completion or change any scheduled job. Previous service failures are historical; a functioning Ollama API does not guarantee generation quality.</p></section>
+<section id="postrepair-scheduled-verification"><h2>First Post-Repair Scheduled Resume Verification</h2>
+<p>Target: <strong>{{ health.postrun_verification.scheduled_at }}</strong> · Current check: <strong>{{ health.postrun_verification.status }}</strong> · Workflow receipt: <strong>{{ health.postrun_verification.receipt_status }}</strong>.</p>
+<p>Saved worker logs: {{ health.postrun_verification.worker_log_count }} · Reported completed job IDs: {{ health.postrun_verification.reported_job_ids|length }} · Verified completed resumes with both Markdown and PDF: {{ health.postrun_verification.verified_job_ids|length }}.</p>
+{% if health.postrun_verification.verified_job_ids %}<p>Verified jobs: {% for id in health.postrun_verification.verified_job_ids %}<a href="/jobs/{{ id }}">#{{ id }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% if health.postrun_verification.unverified_job_ids %}<p>Unverified job records: {% for id in health.postrun_verification.unverified_job_ids %}#{{ id }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% if health.postrun_verification.notes %}<ul>{% for note in health.postrun_verification.notes %}<li>{{ note }}</li>{% endfor %}</ul>{% endif %}
+<p class="muted">Read-only cross-check of the November 16 scheduled-work receipt, worker logs, and completed resume history. A completed scheduler receipt alone does not prove a document was generated. Check <a href="/resume-preparation/history">Resume Preparation History</a> for versions.</p></section>
+<section id="scheduled-resume-run-history"><h2>Scheduled Resume Worker — Last 7 Days</h2>
+<p>Read-only outcomes inferred from the resume scheduler's own saved worker logs. This is separate from individual resume attempts and manually generated documents.</p>
+<p><strong>{{ health.scheduled_resume_history.completed_work_days }}</strong> day(s) with completed work · <strong>{{ health.scheduled_resume_history.attention_days }}</strong> day(s) needing attention · <strong>{{ health.scheduled_resume_history.no_work_days }}</strong> day(s) with no work needed · <strong>{{ health.scheduled_resume_history.no_log_days }}</strong> day(s) without a recorded log{% if health.scheduled_resume_history.unverified_days %} · <strong>{{ health.scheduled_resume_history.unverified_days }}</strong> unverified day(s){% endif %}.</p>
+<details><summary>View seven-day scheduled worker log outcomes</summary>
+<table><thead><tr><th>Local date</th><th>Recorded outcome</th><th>Worker log files</th></tr></thead><tbody>
+{% for day in health.scheduled_resume_history.days %}<tr><td>{{ day.day }}</td><td>{{ day.status }}</td><td>{{ day.log_count }}</td></tr>{% endfor %}
+</tbody></table></details>
+<p class="muted">A saved log does not independently prove systemd timer success, and no saved log does not prove the timer failed to run. Incomplete logs are unverified, not marked as successful. <a href="/settings#scheduled-tasks">Check the timer configuration</a> for scheduling details.</p>
+</section>
+<section id="rolling-resume-reliability"><h2>Resume Reliability — Last 7 Days After Repair</h2>
+<p>From local resume-generation attempts completed after {{ health.resume_rolling.cutoff }} (Genesis local time). These are not scheduled timer run counts, and no employer applications were submitted by these attempts.</p>
+<p><strong>{{ health.resume_rolling.completed }}</strong> successful attempts · <strong>{{ health.resume_rolling.failed }}</strong> failed attempts · <strong>{% if health.resume_rolling.rate is not none %}{{ health.resume_rolling.rate }}%{% else %}No data{% endif %}</strong> attempt success rate.</p>
+<p><strong>{{ health.resume_rolling.successful_days_only }}</strong> success-only day(s) · <strong>{{ health.resume_rolling.failed_days_only }}</strong> failure-only day(s) · <strong>{{ health.resume_rolling.mixed_days }}</strong> mixed day(s) · <strong>{{ health.resume_rolling.no_attempt_days }}</strong> day(s) with no recorded attempts.</p>
+<details><summary>View daily resume attempt outcomes</summary>
+<table><thead><tr><th>Date (Genesis local)</th><th>Outcome</th><th>Successful attempts</th><th>Failed attempts</th></tr></thead><tbody>
+{% for day in health.resume_rolling.days %}<tr><td>{{ day.day }}</td><td>{{ day.state }}</td><td>{{ day.completed }}</td><td>{{ day.failed }}</td></tr>{% endfor %}
+</tbody></table></details>
+<p class="muted">A day with both successful and failed attempts is classified as mixed. No-attempt days do not count as failures. Historical timestamps that cannot be interpreted are excluded. One successful post-repair attempt is not proof of sustained improvement. <a href="/resume-preparation/history">See full resume history and before/after comparison</a>.</p>
+</section>
+<section id="deferred-resume-reviews"><h2>Deferred Resume Reviews</h2>
+<p><a href="/resume-preparation/history">View Resume Preparation History (completed, failed, deferred)</a></p>
+<p class="muted">Read-only view of eligible jobs held from scheduled resume generation after repeated validation failures on separate days. A manual retry remains possible; the cooldown does not guarantee a new resume at that time.</p>
+{% if health.deferred_resumes %}
+<table><thead><tr><th>Job</th><th>Recorded reason</th><th>Last failed attempt</th><th>Eligible after (Genesis local time)</th></tr></thead><tbody>
+{% for item in health.deferred_resumes %}
+<tr><td><a href="/jobs/{{ item.job_id }}">{{ item.company or 'Employer' }} — {{ item.title or 'Position' }} (#{{ item.job_id }})</a></td>
+<td>{{ item.reason }}</td><td>{{ item.last_failure_at }}</td><td>{{ item.eligible_after }}</td></tr>
+{% endfor %}</tbody></table>
+{% else %}<p>No currently eligible resume candidates are deferred by the repeated-validation safeguard.</p>{% endif %}
+<p class="muted">Cooldowns come from local resume history. Existing eligibility checks and daily generation limits still apply. No saved answers are shown.</p></section>
+<section id="application-pipeline-preflight"><h2>Automatic Application Pipeline — Preflight</h2>
+<p>Read-only stage audit. Page inspections: <strong>{{ 'Enabled' if health.application_pipeline.compatibility_enabled else 'Paused' }}</strong> · Local application preparation: <strong>{{ 'Enabled' if health.application_pipeline.preparation_enabled else 'Paused' }}</strong> · Cover-letter preparation: <strong>{{ 'Enabled' if health.application_pipeline.cover_letters_enabled else 'Paused' }}</strong>.</p>
+<p><strong>Employer submission: {{ 'Specific release configured' if health.application_pipeline.submission_enabled else 'Disabled' }}</strong>. {{ health.application_pipeline.submission_policy }}</p>
+<h3>Candidate contact answers</h3>
+<p>When the master career profile changes, previously authorized answers must be reconfirmed before application preparation can use them. This view shows only their statuses, not their values.</p>
+{% if health.application_pipeline.contact_answers %}<ul>{% for answer in health.application_pipeline.contact_answers %}<li>{{ answer.key }} — <strong>{{ answer.status }}</strong></li>{% endfor %}</ul>{% endif %}
+<p><a href="/settings#career-profile">Review and reconfirm saved contact answers</a> — open “Saved candidate answers and source mappings” and save each current value after verifying it. This is separate from legal declarations and does not submit an application.</p>
+<p>Recorded submitted applications in local history: <strong>{{ health.application_pipeline.local_submitted_records }}</strong>. This count does not capture submissions made through external sites unless recorded in the agent.</p>
+{% if health.application_pipeline.queue %}<h3>Outstanding local application queue</h3><table><thead><tr><th>Job</th><th>Status</th><th>Origin</th></tr></thead><tbody>
+{% for item in health.application_pipeline.queue %}<tr><td><a href="/jobs/{{ item.job_id }}">Job #{{ item.job_id }}</a></td><td>{{ item.state }}</td><td>{{ item.source }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>No active local application queue records.</p>{% endif %}
+{% if health.application_pipeline.candidates %}<h3>Resume candidates awaiting application readiness</h3><table><thead><tr><th>Job</th><th>Application readiness</th><th>Application approval</th></tr></thead><tbody>
+{% for item in health.application_pipeline.candidates %}<tr><td><a href="/jobs/{{ item.job_id }}">{{ item.company }} — {{ item.title }} (#{{ item.job_id }})</a></td><td>{{ item.readiness }}{% if item.blocker_count is not none %} ({{ item.blocker_count }} blocker(s)){% endif %}</td><td>{{ item.application_approval }}</td></tr>{% endfor %}</tbody></table>
+{% else %}<p>No current resume candidates to assess.</p>{% endif %}
+{% if health.application_pipeline.recent_reviews %}<h3>Recent real-posting readiness reviews</h3>
+<table><thead><tr><th>Job</th><th>Readiness status</th><th>Verified qualification gaps</th></tr></thead><tbody>
+{% for item in health.application_pipeline.recent_reviews %}<tr><td><a href="/jobs/{{ item.job_id }}">{{ item.company }} — {{ item.title }} (#{{ item.job_id }})</a></td><td>{{ item.status }} ({{ item.blocker_count }} blocker(s))</td><td>{{ item.required_gaps | join(', ') if item.required_gaps else 'None detected by current check' }}</td></tr>{% endfor %}
+</tbody></table>{% endif %}
+<p class="muted">{{ health.application_pipeline.note }} <a href="/automatic-applications/questions/attention">Review application questions</a> · <a href="/resume-preparation/history">Check tailored resumes</a>.</p></section>
+<section><h2>Application review status</h2>
+<p><strong>{{ health.counts.all }}</strong> currently need review · <strong>{{ health.progress.cleared_locally }}</strong> locally cleared after a recorded issue.</p>
+<p>Authentication: {{ health.counts.authentication }} · Failed preparation: {{ health.counts.failed_preparation }} · Question review: {{ health.counts.missing_answers }} · Other manual review: {{ health.counts.manual_review }}</p>
+<p><a href="/automatic-applications/questions/attention">Review outstanding applications</a> · <a href="/automatic-applications/questions/progress-history">Review Progress History</a></p>
+<p class="muted">Local completion does not mean employer submission or acceptance.</p></section>
+<section><h2>Problems requiring attention</h2>
+<p><strong>{{ health.assessment_failures }}</strong> preliminary job assessments have recorded failures.</p>
+{% if health.notices %}<ul>{% for message in health.notices %}<li>{{ message }}</li>{% endfor %}</ul>
+{% else %}<p>No automation warnings are currently reported by the existing health checker.</p>{% endif %}
+<p><a href="/settings#activity-logs">Inspect activity logs</a> · <a href="/preliminary-matches">Preliminary match review</a></p></section>
+<p>Read-only local diagnostics. No saved question answers or employer form contents are shown. Automatic employer submissions remain disabled.</p>
+{% endblock %}

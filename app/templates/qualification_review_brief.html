@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}Qualification Review | Genesis AI Job Agent{% endblock %}
+{% block content %}
+<h1>Qualification review — job #{{ item.job_id }}</h1>
+<p><a href="/jobs/{{ item.job_id }}">View saved job</a> · <a href="/application-readiness-report">Daily readiness report</a> · <a href="{{ item.source_url }}" target="_blank" rel="noopener noreferrer">Original employer posting</a></p>
+<h2>{{ item.company }} — {{ item.title }}</h2>
+<p>Location: {{ item.location }} · Salary: {{ 'Listed, verify amount' if item.salary_known else 'Unknown, requires review' }} · Match: {{ item.saved_match_score if item.saved_match_score is not none else 'Not scored' }}</p>
+<p><strong>Manual qualification review required.</strong> The excerpts below are not independent proof of any credential, education, experience duration or job eligibility. No application is approved or sent.</p>
+<h2>Explicit minimum qualifications found</h2>
+{% if item.requirements %}<ol>{% for requirement in item.requirements %}
+<li><strong>{{ requirement.category }}:</strong> “{{ requirement.posting_quote }}” — {{ requirement.review_status }}.
+{% if requirement.potential_profile_evidence %}
+<p>Potential exact career-profile excerpts (not independently validated as meeting this requirement):</p>
+<ul>{% for evidence in requirement.potential_profile_evidence %}<li><strong>{{ evidence.source_id }}:</strong> “{{ evidence.exact_profile_excerpt }}” — {{ evidence.interpretation }}</li>{% endfor %}</ul>
+{% else %}<p>No potential supporting excerpt was selected automatically. For degrees and certifications, verify your actual credential records rather than relying on keyword references in the profile.</p>{% endif %}
+</li>
+{% endfor %}</ol>
+{% else %}<p>No supported explicitly labeled requirements were extracted. This is not evidence that the job has no mandatory qualifications.</p>{% endif %}
+<p><strong>Scope limitation:</strong> {{ item.extraction_limit }}</p>
+<p>Next: Compare these exact requirements with your verified career documents. Do not claim an unconfirmed degree or credential. Review the entire posting for other conditions before any application.</p>
+{% endblock %}

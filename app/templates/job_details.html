@@ -1,0 +1,381 @@
+{% extends "base.html" %}
+{% block title %}{{ job.title }} | AI Job Agent{% endblock %}
+{% block page_styles %}<style>
+body {
+    font-family:Arial,sans-serif;
+    background:#f3f6fb;
+    color:#1e293b;
+    margin:0;
+}
+header {
+    background:#164b94;
+    color:white;
+    padding:24px 6%;
+}
+main {
+    max-width:950px;
+    margin:30px auto;
+    padding:30px;
+    background:white;
+    border-radius:12px;
+}
+a { color:#164b94; }
+.button {
+    display:inline-block;
+    padding:12px 18px;
+    background:#164b94;
+    color:white;
+    border-radius:7px;
+    text-decoration:none;
+}
+.resume-actions {
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:15px;
+}
+.resume-actions .button { max-width:100%; box-sizing:border-box; }
+.description {
+    white-space:pre-wrap;
+    line-height:1.7;
+    overflow-wrap:anywhere;
+}
+</style>{% endblock %}
+{% block content %}
+<section style="margin:20px"><a href="/application-queue">Application Queue</a>
+{% if job.dismissed_at %}<p>Not Interested — excluded from active opportunities and automation.</p><form method="post" action="/jobs/{{ job.id }}/restore"><input type="hidden" name="return_to" value="/jobs/{{ job.id }}"><button>Restore Job</button></form>
+{% else %}<form method="post" action="/jobs/{{ job.id }}/not-interested"><input type="hidden" name="return_to" value="/jobs/{{ job.id }}"><button>Not Interested</button></form>{% endif %}
+{% if not job.dismissed_at %}<form method="post" action="/application-queue/add"><input type="hidden" name="job_id" value="{{ job.id }}"><button>Add to Application Queue</button></form>{% endif %}</section>
+
+
+<a href="/">Back to Dashboard</a>
+<h1>{{ job.title }}</h1>
+<p style="color:#52657d;font-size:14px;margin:6px 0">
+Job ID: <strong>{{ job.id }}</strong>
+</p>
+<h2>{{ job.company or "Company not listed" }}</h2>
+<p><strong>Location:</strong> {{ job.location or "Not listed" }}</p>
+<p><strong>Status:</strong> {{ job.status }}</p>
+{% if job.applied_date %}
+<p><strong>Application date:</strong> <time datetime="{{ job.applied_date }}">{{ job.applied_date }}</time></p>
+{% endif %}
+<a href="#application-tracking">Change Status / Correct Application Date</a>
+<p><strong>Source:</strong> {{ job.source or "Not recorded" }}</p>
+<p>
+<strong>Salary:</strong>
+{% if job.salary_min %}
+${{ "{:,}".format(job.salary_min) }}
+{% if job.salary_max and job.salary_max != job.salary_min %}
+– ${{ "{:,}".format(job.salary_max) }}
+{% endif %}
+{% else %}Not confirmed as annual salary{% endif %}
+</p>
+{% if salary_clue %}
+<p><strong>Pay mentioned in the posting:</strong> {{ salary_clue.exact_posting_quote }}.</p>
+<p class="muted">{{ salary_clue.note }}. This is not a verified annual salary for auto-apply.</p>
+{% endif %}
+
+{% if application_url %}
+<p>
+<a class="button" href="{{ application_url }}" target="_blank"
+   rel="noopener noreferrer">View Original Job Posting</a>
+</p>
+{% endif %}
+{% if attended_greenhouse_supported and not job.dismissed_at and job.status in ('New','Interested') %}
+<p><a class="button" href="/applications/attended/{{ job.id }}">Open reviewed application in desktop Chrome</a></p>
+<p>This is assisted prefill, not unattended submission. Confirm prior application history, review the form and click the employer's Apply button yourself.</p>
+{% endif %}
+{% include "exception_review.html" %}
+
+<h2>AI Compatibility Analysis</h2>
+
+{% if request.query_params.get("rescored") == "1" %}
+<p style="color:#166534">
+<strong>Local AI analysis updated successfully.</strong>
+</p>
+{% endif %}
+
+<form method="post" action="/jobs/{{ job.id }}/rescore"
+      onsubmit="this.querySelector('button').disabled=true;
+                this.querySelector('button').innerText='Analyzing locally...';">
+    <button type="submit"
+        style="background:#164b94;color:white;
+        border:0;border-radius:7px;padding:12px 20px;
+        cursor:pointer;margin-bottom:20px">
+        Rescore with Local AI
+    </button>
+</form>
+
+{% if job.match_score is not none %}
+<p><strong>Estimated match: {{ "%.0f"|format(job.match_score) }}%</strong></p>
+<div class="description">{{ job.match_explanation or "No explanation saved." }}</div>
+<p><small>Local AI assessment, not an employer hiring probability.</small></p>
+{% else %}
+<p>Not yet analyzed.</p>
+{% endif %}
+
+
+<section id="application-tracking" style="background:#f3f6fb;padding:20px;border-radius:10px;margin:24px 0">
+<h2>Application Tracking</h2>
+<p>Manual tracking only. These controls do not submit an application or contact the employer.</p>
+{% if request.query_params.get("tracking_saved") == "1" %}
+<p role="status" style="color:#166534"><strong>Application tracking saved: {{ job.status }}{% if job.applied_date %} — application date {{ job.applied_date }}{% endif %}.</strong></p>
+{% endif %}
+{% include 'manual_submission_panel.html' %}
+<h3>Change Status / Correct Application Date</h3>
+<p>To undo an accidental Applied status, choose New or Interested below and save.
+The recorded application date and confirmed submission evidence are retained. A confirmed application remains in Applied Jobs even if its displayed status changes. Correct an earlier application date using Date Applied.</p>
+
+<form method="post" action="/jobs/{{ job.id }}/update">
+<label for="status"><strong>Application Status</strong></label>
+<p>
+<select id="status" name="status" style="padding:10px;width:100%;max-width:350px">
+{% for option in [
+    "New", "Interested", "Applied",
+    "Interviewing", "Offer Received", "Rejected"
+] if option!='Applied' or job.status=='Applied' %}
+<option value="{{ option }}"
+{% if job.status == option %}selected{% endif %}>
+{{ option }}
+</option>
+{% endfor %}
+</select>
+</p>
+
+<label for="application_notes"><strong>Notes</strong></label>
+<p>
+<textarea id="application_notes" name="application_notes"
+rows="5" style="width:100%;padding:12px;box-sizing:border-box"
+placeholder="Application details, recruiter contacts, follow-up dates...">{{ job.application_notes or "" }}</textarea>
+</p>
+
+
+<div style="display:flex;gap:20px;flex-wrap:wrap;margin:20px 0">
+
+<div>
+<label for="applied_date"><strong>Date Applied</strong></label>
+<p>
+<input type="date" id="applied_date" name="applied_date"
+value="{{ job.applied_date or '' }}"
+style="padding:10px">
+</p>
+</div>
+
+<div>
+<label for="follow_up_date"><strong>Follow-Up Date</strong></label>
+<p>
+<input type="date" id="follow_up_date" name="follow_up_date"
+value="{{ job.follow_up_date or '' }}"
+style="padding:10px">
+</p>
+</div>
+
+</div>
+<button type="submit"
+style="background:#164b94;color:white;border:0;border-radius:6px;padding:12px 20px;cursor:pointer">
+Save Application Details
+</button>
+</form>
+</section>
+
+
+<section id="resume-generation-section"
+style="background:#f3f6fb;padding:20px;border-radius:10px;margin:24px 0">
+
+<h2 id="resume-preparation">AI Tailored Resume</h2>
+
+<p>
+Generate a resume tailored to this job using your local Ollama AI.
+Review the completed resume before submitting an application.
+</p>
+
+<button id="generate-resume-button" type="button"
+style="background:#164b94;color:white;border:0;border-radius:7px;
+padding:12px 20px;cursor:pointer">
+Generate Tailored Resume
+</button>
+
+<p id="resume-status" aria-live="polite"></p>
+
+<div id="resume-downloads" style="display:none">
+<div class="resume-actions">
+<a class="button" href="/jobs/{{ job.id }}/resume/download/pdf">
+Download PDF
+</a>
+
+<a class="button" href="/jobs/{{ job.id }}/resume/download/md">
+Download Markdown
+</a>
+</div>
+</div>
+
+{% if application_url %}
+<div class="resume-actions">
+{% if manual_tracking is defined %}<form id="apply-job-link" method="post" action="/jobs/{{ job.id }}/start-application" target="_blank" rel="noopener noreferrer"><input type="hidden" name="csrf_token" value="{{ manual_csrf }}"><button type="submit">Apply for This Job</button></form>{% endif %}
+</div>
+{% endif %}
+
+</section>
+
+<section id="resume-history-section"
+style="background:#f3f6fb;padding:20px;border-radius:10px;margin:24px 0">
+
+<h2>Resume History</h2>
+
+<p>Previously generated resumes for this job.</p>
+
+<div id="resume-history-list" aria-live="polite">
+Loading resume history...
+</div>
+
+</section>
+
+<script>
+(function () {
+    const jobId = {{ job.id | tojson }};
+    const button = document.getElementById("generate-resume-button");
+    const status = document.getElementById("resume-status");
+    const downloads = document.getElementById("resume-downloads");
+
+    async function checkStatus() {
+        try {
+            const response = await fetch(`/jobs/${jobId}/resume/status`);
+            if (!response.ok) {
+                throw new Error("Could not retrieve resume status.");
+            }
+
+            const result = await response.json();
+
+            if (result.status === "processing") {
+                button.disabled = true;
+                button.textContent = "Generating Resume...";
+                downloads.style.display = "none";
+                status.textContent = "Local AI is generating your resume. This may take several minutes.";
+                setTimeout(checkStatus, 3000);
+            } else if (result.status === "completed") {
+                button.disabled = false;
+                button.textContent = "Regenerate Tailored Resume";
+                downloads.style.display = "block";
+                status.textContent = "Resume generated successfully. Review it before applying.";
+                loadResumeHistory();
+            } else if (result.status === "failed") {
+                button.disabled = false;
+                button.textContent = "Retry Resume Generation";
+                downloads.style.display = "none";
+                status.textContent = "Generation failed: " + (result.error || "Unknown error");
+            } else {
+                button.disabled = false;
+                button.textContent = "Generate Tailored Resume";
+                downloads.style.display = "none";
+                status.textContent = "No tailored resume generated yet.";
+            }
+        } catch (error) {
+            button.disabled = false;
+            status.textContent = error.message;
+        }
+    }
+
+    button.addEventListener("click", async function () {
+        button.disabled = true;
+        downloads.style.display = "none";
+        status.textContent = "Starting local AI resume generation...";
+
+        try {
+            const response = await fetch(
+                `/jobs/${jobId}/resume/generate`,
+                { method: "POST" }
+            );
+
+            if (!response.ok) {
+                const result = await response.json();
+                throw new Error(result.detail || "Could not start generation.");
+            }
+
+            checkStatus();
+        } catch (error) {
+            button.disabled = false;
+            status.textContent = error.message;
+        }
+    });
+
+    async function loadResumeHistory() {
+        const container = document.getElementById("resume-history-list");
+
+        try {
+            const response = await fetch(
+                `/jobs/${jobId}/resume/history`
+            );
+
+            if (!response.ok) {
+                throw new Error("Could not load resume history.");
+            }
+
+            const result = await response.json();
+            container.replaceChildren();
+
+            if (!result.history.length) {
+                container.textContent = "No resumes generated yet.";
+                return;
+            }
+
+            result.history.forEach((record, index) => {
+                const item = document.createElement("div");
+
+                item.style.cssText =
+                    "padding:12px 0;border-bottom:1px solid #d8e0eb";
+
+                const heading = document.createElement("strong");
+                heading.textContent =
+                    (index === 0 ? "Latest — " : "") +
+                    "Resume Record #" + record.id;
+
+                const details = document.createElement("p");
+                details.style.margin = "6px 0";
+                details.textContent =
+                    "Created: " + record.created_at +
+                    " | Status: " + record.status;
+
+                item.append(heading, details);
+
+                if (record.status === "completed") {
+                    const links = document.createElement("div");
+                    links.style.cssText =
+                        "display:flex;gap:12px;flex-wrap:wrap;margin-top:8px";
+
+                    if (record.pdf_available) {
+                        const pdfLink = document.createElement("a");
+                        pdfLink.className = "button";
+                        pdfLink.textContent = "Download PDF";
+                        pdfLink.href =
+                            `/jobs/${jobId}/resume/history/${record.id}/download/pdf`;
+                        links.appendChild(pdfLink);
+                    }
+
+                    if (record.markdown_available) {
+                        const mdLink = document.createElement("a");
+                        mdLink.className = "button";
+                        mdLink.textContent = "Download Markdown";
+                        mdLink.href =
+                            `/jobs/${jobId}/resume/history/${record.id}/download/md`;
+                        links.appendChild(mdLink);
+                    }
+
+                    item.appendChild(links);
+                }
+
+                container.appendChild(item);
+            });
+
+        } catch (error) {
+            container.textContent = error.message;
+        }
+    }
+
+    checkStatus();
+    loadResumeHistory();
+})();
+</script>
+
+<h2>Job Description</h2>
+<div class="description">{{ job.description or "Full description not yet available." }}</div>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% if manual_tracking is defined %}
+{% if manual_tracking.confirmation %}<p><strong>Manually confirmed submission — not employer-verified.</strong><br>Actual submission date: {{ manual_tracking.confirmation.submitted_on }}<br>Confirmation recorded: {{ manual_tracking.confirmation.recorded_at }}</p>
+{% elif manual_tracking.already_recorded %}<p>An application is already recorded for this posting. Existing dates, submission evidence and employer responses remain authoritative.</p>
+{% elif manual_tracking.blocker %}<p>{{ manual_tracking.blocker }}</p>
+{% else %}
+{% if manual_tracking.started %}<p><strong>Application Started.</strong> Opening the employer application does not establish submission.</p>{% endif %}
+<form method="post" action="/jobs/{{ job.id }}/confirm-submission">
+<input type="hidden" name="csrf_token" value="{{ manual_csrf }}"><input type="hidden" name="attempt_id" value="{{ manual_tracking.attempt_id }}"><input type="hidden" name="review_digest" value="{{ manual_tracking.review_digest }}">
+<label>Actual submission date <input type="date" name="submission_date" value="{{ manual_tracking.today }}" max="{{ manual_tracking.today }}" required></label>
+<p>Locally associated document versions:</p><ul>{% for doc in manual_tracking.package.documents %}<li>{{ doc.kind|replace('_',' ')|title }}: {{ doc.filename }} · record #{{ doc.record_id }} · SHA-256 {{ doc.sha256 }}</li>{% else %}<li>No local document version is recorded; documents used remain unknown.</li>{% endfor %}</ul>
+<label><input type="checkbox" name="confirmation" value="completed" required> I actually completed and submitted the employer application on the date above. The listed local documents, if any, are the versions I used.</label>
+<button type="submit">I Submitted My Application</button>
+</form>{% endif %}
+{% if manual_tracking.package.documents %}<details><summary>Associated local document versions</summary><ul>{% for doc in manual_tracking.package.documents %}<li>{{ doc.kind }}: {{ doc.filename }} · version record #{{ doc.record_id }} · SHA-256 {{ doc.sha256 }}</li>{% endfor %}</ul><p>These are local document/version associations confirmed by the user, not independent proof of employer uploads.</p></details>{% endif %}
+{% endif %}

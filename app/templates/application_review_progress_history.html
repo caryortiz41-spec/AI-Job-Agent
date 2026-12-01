@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Review Progress History | AI Job Agent{% endblock %}
+{% block content %}
+<h1>Review Progress History</h1>
+<p>Read-only local application review history. Issue dates are the earliest recorded audit events, not verified employer dates. Locally cleared does not mean submitted or accepted.</p>
+<p><strong>{{ progress.cleared_locally }}</strong> locally cleared · <strong>{{ progress.outstanding }}</strong> outstanding in the current review window.</p>
+<p><a href="?status=all">All</a> · <a href="?status=outstanding">Outstanding</a> · <a href="?status=cleared">Locally cleared</a></p>
+{% if items %}<table><thead><tr><th>Application</th><th>Current status</th><th>Recorded issue</th><th>First recorded issue</th><th>Last local completion event</th><th>Review-state timeline (oldest first)</th><th>Review</th></tr></thead><tbody>
+{% for item in items %}<tr><td>{{ item.company or 'Employer' }} — {{ item.title or 'Position' }} (#{{ item.application_id }})</td>
+<td>{{ item.status }} — {{ item.state }}</td><td>{{ item.category }}</td>
+<td>{{ item.first_issue_at or 'No issue timestamp recorded' }}</td>
+<td>{{ item.last_local_completion_at or 'Not locally cleared' }}</td>
+<td>{% set events = timeline.get(item.application_id, []) %}
+{% if events %}<details class="review-history-details"><summary>Show {{ events|length }} recorded state change{% if events|length != 1 %}s{% endif %}</summary>
+<ol>{% for event in events %}<li><time>{{ event.at }}</time> — {{ event.state }}</li>{% endfor %}</ol></details>
+{% else %}No recorded review-state transitions{% endif %}</td>
+<td><a href="{{ item.review_url }}">View application review</a></td></tr>{% endfor %}
+</tbody></table>{% else %}<p>No recorded applications match this history filter.</p>{% endif %}
+<p>Only current flagged applications and locally cleared applications with a prior recorded issue are included. Timelines show up to the most recent 50 recorded review-state events per application, ordered by audit sequence. They omit private answers and do not prove employer activity. This is not an employer submission log.</p>
+<p><a href="/automatic-applications/questions/attention">Needs Your Attention</a> · <a href="/">Home dashboard</a></p>
+{% endblock %}

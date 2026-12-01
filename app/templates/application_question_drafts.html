@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Question Answer History | AI Job Agent{% endblock %}
+{% block content %}
+<h1>Saved Answer History</h1>
+<p>Application {{ application_id }} — exact question: <strong>{{ prompt }}</strong></p>
+<p>These answers are stored locally for your review. They are not used for browser form filling or employer submission.</p>
+{% if revisions %}
+<ol>{% for revision in revisions %}
+<li><strong>{{ 'Approved locally' if revision.approved else 'Unapproved draft' }}</strong> — {{ revision.created_at }}
+<pre style="white-space:pre-wrap">{{ revision.answer }}</pre></li>
+{% endfor %}</ol>
+{% else %}<p>No saved drafts for this exact question and application.</p>{% endif %}
+<h2>Local preparation readiness</h2>
+<p><strong>{{ 'Eligible for a future offline-only fill check' if readiness.eligible else 'Not eligible for offline fill yet' }}</strong> — {{ readiness.reason }}</p>
+<p>This is a local preflight check only. The agent does not fill an employer field from this result, and it cannot submit an application.</p>
+<h2>Previously approved answers to this exact wording</h2>
+<p>These are suggestions only, from other applications. Confirm they are accurate and appropriate for this employer before manually using or saving one. No automatic form filling or cross-employer approval is granted.</p>
+{% if suggestions %}
+{% for suggestion in suggestions %}
+<section><p>Previously approved on {{ suggestion.created_at }}</p>
+<pre style="white-space:pre-wrap">{{ suggestion.answer }}</pre>
+<form method="get" action="/automatic-applications/questions/drafts">
+<input type="hidden" name="application_id" value="{{ application_id }}">
+<input type="hidden" name="prompt" value="{{ prompt }}">
+<input type="hidden" name="suggestion_id" value="{{ suggestion.id }}">
+<button type="submit">Copy into a new draft for review</button>
+</form>
+</section>
+{% endfor %}
+{% else %}<p>No matching previously approved answers from other applications.</p>{% endif %}
+<section id="review-answer-editor" class="simple-agent-next">
+<h2>Write or review an answer</h2>
+{% if request.query_params.get('saved')=='1' %}<p role="status"><strong>Answer saved locally.</strong> The application still requires employer-side review and has not been submitted.</p>{% endif %}
+{% if copied is not none %}<p>A previously approved answer has been copied into the editor for your review. It is <strong>not approved</strong> for this application until you confirm it here.</p>
+{% else %}<p>Write a new answer to the exact question above. Past answers are shown in the history but are not automatically inserted into this editor.</p>{% endif %}
+<form method="post" action="/automatic-applications/questions/draft">
+<input type="hidden" name="application_id" value="{{ application_id }}">
+<input type="hidden" name="prompt" value="{{ prompt }}">
+<label for="question-draft-answer">Answer for this specific employer
+<textarea id="question-draft-answer" name="answer" maxlength="1500" rows="6" required>{{ copied if copied is not none else '' }}</textarea></label>
+<label><input type="checkbox" name="confirmed" value="true" required> I reviewed this exact question and answer and approve saving it locally for this application.</label>
+<button type="submit">Save approved answer locally</button>
+</form>
+<p>Saving does not send an application, fill the employer's form, or permit automatic submission.</p>
+</section>
+<p><a href="/automatic-applications/questions">Back to Application Questions</a></p>
+{% endblock %}

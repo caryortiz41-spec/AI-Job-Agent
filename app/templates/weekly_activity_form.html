@@ -1,0 +1,21 @@
+<form method="post" action="/weekly-reports/activity">
+{% if entry %}<input type="hidden" name="activity_id" value="{{ entry.activity_id }}"><input type="hidden" name="expected_revision" value="{{ entry.revision }}">{% endif %}
+<label>Activity type <select name="activity_type">{% for kind,label in [('application','Application actually submitted'),('interview','Interview'),('employer_response','Employer response'),('follow_up','Follow-up')] %}<option value="{{ kind }}" {% if entry and entry.activity_type==kind %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+<label>Activity date <input type="date" name="event_date" value="{{ entry.event_date if entry and entry.event_date else '' }}"></label>
+<label><input type="checkbox" name="date_unknown" value="yes" {% if entry and not entry.event_date %}checked{% endif %}> Date is unknown (will not be assigned to a weekly total)</label>
+<label><input type="checkbox" name="is_planned" value="yes" {% if entry and entry.is_planned %}checked{% endif %}> Planned, not completed (excluded from submitted/completed counts)</label>
+<label>Saved job ID, if this concerns an existing saved job <input type="number" min="1" name="job_id" value="{{ entry.job_id if entry and entry.job_id else '' }}"></label>
+<label>Company <input name="company" value="{{ entry.company if entry else '' }}"></label>
+<label>Position applied for <input name="position" value="{{ entry.position if entry else '' }}"></label>
+<p>Company, position, location and posting URL can be copied from the saved job when left blank. Use its job ID to avoid duplicate application records.</p>
+<label>Job location <input name="location" value="{{ entry.location if entry and entry.location else '' }}"></label>
+<label>Employer posting URL <input name="posting_url" value="{{ entry.posting_url if entry and entry.posting_url else '' }}"></label>
+<label>Application method, if documented <input name="method" value="{{ entry.method if entry and entry.method else '' }}" placeholder="For example, employer website or email"></label>
+<label>Source / basis for this record (required) <input name="source" required maxlength="1000" value="{{ entry.source if entry else '' }}" placeholder="Email, calendar, saved confirmation, or personal recollection"></label>
+<label>Response / interview detail, when documented <textarea name="detail" rows="2">{{ entry.detail if entry and entry.detail else '' }}</textarea></label>
+<label>Notes (optional) <textarea name="notes" rows="3">{{ entry.notes if entry and entry.notes else '' }}</textarea></label>
+<details><summary>Related application evidence / separate submission reference</summary><label>Optional reference <input name="application_reference" value="{{ entry.application_reference if entry and entry.application_reference else '' }}" placeholder="job:72 or history:4 or queue:2"></label><p>Use a recorded evidence ID to link a supplement. Only for a genuinely separate submission to the same posting, use a unique reference beginning separate:. Reusing the same reference merges entries; different recorded application dates without a clear distinction are flagged for review.</p></details>
+{% if entry %}<label>Correction reason (required; original revision stays intact) <textarea name="correction_reason" required rows="2"></textarea></label><label><input type="checkbox" name="voided" value="yes" {% if entry.voided %}checked{% endif %}> Void this entry without deleting its history</label>{% endif %}
+<p>The entry timestamp is recorded automatically in UTC. Past activity dates are your recorded assertions, not independently verified employer timestamps. This form does not submit an application or change job/queue status.</p>
+<button>{{ 'Append corrected revision' if entry else 'Record activity' }}</button>
+</form>

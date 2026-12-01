@@ -1,0 +1,3 @@
+<nav aria-label="Job queues" class="quick-links job-queue-tabs">
+{% for tab in queue_tabs %}<a href="{{ tab.url }}" {% if queue_view==tab.key %}aria-current="page"{% endif %}>{{ tab.label }} ({{ tab.count }})</a>{% endfor %}
+</nav>

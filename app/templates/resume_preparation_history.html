@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Resume Preparation History | AI Job Agent{% endblock %}
+{% block content %}
+<h1>Resume Preparation History</h1>
+<p>Read-only local history of resume generation. Completed means documents were generated locally, not uploaded or submitted to an employer. Deferred entries are current scheduler decisions calculated from historical failures, not new generation attempts.</p>
+<section id="resume-success-rate"><h2>Resume Preparation Success Rate</h2>
+<p><strong>{{ metrics.rate if metrics.rate is not none else 'N/A' }}{% if metrics.rate is not none %}%{% endif %}</strong> all-time success rate — {{ metrics.completed }} completed and {{ metrics.failed }} failed out of {{ metrics.attempts }} recorded finished attempts.</p>
+<p><strong>{{ metrics.recent_rate if metrics.recent_rate is not none else 'N/A' }}{% if metrics.recent_rate is not none %}%{% endif %}</strong> for the most recent {{ metrics.recent_days }} calendar days — {{ metrics.recent_completed }} completed, {{ metrics.recent_failed }} failed, {{ metrics.recent_attempts }} finished attempts.</p>
+<details><summary>View daily success trend (last {{ metrics.recent_days }} days)</summary>
+<table><thead><tr><th>Local completion date</th><th>Completed</th><th>Failed</th><th>Success rate</th></tr></thead><tbody>
+{% for day in metrics.trend %}<tr><td>{{ day.day }}</td><td>{{ day.completed }}</td><td>{{ day.failed }}</td><td>{{ day.rate if day.rate is not none else 'No attempts' }}{% if day.rate is not none %}%{% endif %}</td></tr>{% endfor %}
+</tbody></table></details>
+<details><summary>View recorded failure-reason breakdown</summary>
+{% if metrics.failure_reasons %}<table><thead><tr><th>Failure category</th><th>Failed attempts</th></tr></thead><tbody>
+{% for reason in metrics.failure_reasons %}<tr><td>{{ reason.reason }}</td><td>{{ reason.count }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>No failed resume attempts recorded.</p>{% endif %}</details>
+<p class="muted">Counts are individual completed or failed attempts, not unique jobs, employers, or successful submissions. Repeated attempts for one job count separately. Dates use local recorded completion timestamps; no-attempt days have no percentage. {{ metrics.undated }} finished attempt(s) have missing or invalid completion dates and are excluded from the daily trend but included in all-time totals. Metrics are independent of the history filter.</p></section>
+<section id="resume-repair-comparison"><h2>Before and After Resume Repair</h2>
+<p>Comparison checkpoint: <strong>{{ comparison.cutoff }}</strong> (Genesis local time, November 15, 2026). This is the recorded deployment time of the duplicate-selection correction, not the beginning of that calendar day.</p>
+<table><thead><tr><th>Period</th><th>Completed attempts</th><th>Failed attempts</th><th>Total finished attempts</th><th>Success rate</th></tr></thead><tbody>
+<tr><td>Before repair</td><td>{{ comparison.before.completed }}</td><td>{{ comparison.before.failed }}</td><td>{{ comparison.before.attempts }}</td><td>{% if comparison.before.rate is not none %}{{ comparison.before.rate }}%{% else %}No attempts{% endif %}</td></tr>
+<tr><td>After repair</td><td>{{ comparison.after.completed }}</td><td>{{ comparison.after.failed }}</td><td>{{ comparison.after.attempts }}</td><td>{% if comparison.after.rate is not none %}{{ comparison.after.rate }}%{% else %}No attempts{% endif %}</td></tr>
+</tbody></table>
+<p class="muted">{{ comparison.unclassified }} finished attempt(s) have unusable completion timestamps and are excluded from this comparison. Counts represent local finished attempts, not distinct jobs or employer submissions. The first post-repair successes do not, by themselves, establish sustained reliability improvement; later scheduled runs are needed to evaluate that.</p></section>
+<p>Filter: <a href="?status=all">All</a> · <a href="?status=completed">Completed</a> · <a href="?status=failed">Failed</a> · <a href="?status=deferred">Deferred</a></p>
+<p><strong>{{ items|length }}</strong> matching entries shown{% if status != 'deferred' %} (up to {{ max_rows }} stored attempts, plus current deferrals for All){% endif %}.</p>
+{% if items %}<div class="table-wrap"><table><thead><tr><th>Job</th><th>State</th><th>Recorded start</th><th>Recorded finish / failure</th><th>Reason / available again</th><th>Documents</th></tr></thead><tbody>
+{% for item in items %}<tr>
+<td><a href="/jobs/{{ item.job_id }}">{{ item.company or 'Employer' }} — {{ item.title or 'Position' }} (#{{ item.job_id }})</a></td>
+<td>{{ item.status|capitalize }}{% if item.virtual %} (current deferral, not an attempt){% endif %}</td>
+<td>{{ item.created_at or 'Not recorded' }}</td><td>{{ item.completed_at or 'Not recorded' }}</td>
+<td>{% if item.error %}{{ item.error }}{% endif %}{% if item.eligible_after %} · Eligible after: {{ item.eligible_after }} (Genesis local time){% endif %}</td>
+<td>{% if item.pdf_available %}<a href="/jobs/{{ item.job_id }}/resume/history/{{ item.id }}/download/pdf">PDF</a>{% endif %}
+{% if item.md_available %}<a href="/jobs/{{ item.job_id }}/resume/history/{{ item.id }}/download/md">Markdown</a>{% endif %}
+{% if not item.pdf_available and not item.md_available %}No completed document available{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
+{% else %}<p>No resume records match this filter.</p>{% endif %}
+<p>Historical timestamps are taken from local records and may have differing timestamp formats. The seven-day deferral is not a promise of a scheduled run or employer outcome. Older versions may be missing files; download links appear only for existing completed files.</p>
+<p><a href="/system-health">System Health</a> · <a href="/">Home dashboard</a></p>
+{% endblock %}

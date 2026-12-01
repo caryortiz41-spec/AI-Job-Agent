@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Needs Your Attention | AI Job Agent{% endblock %}
+{% block content %}
+<h1>Needs Your Attention</h1>
+<p>Read-only review of local preparation records. This page does not contact employers, retry preparation, or submit applications. Historical failure categories are based on fixed audit codes; no saved answers are shown.</p>
+<h2>Application attention summary</h2>
+<p>Distinct applications in the current local review window; each application appears in only its highest-priority category. Counts may exclude older records beyond the queue limit.</p>
+<nav aria-label="Attention category summary">
+<a href="/automatic-applications/questions/attention?category=all">All: {{ counts.all }}</a> ·
+<a href="/automatic-applications/questions/attention?category=authentication">Authentication: {{ counts.authentication }}</a> ·
+<a href="/automatic-applications/questions/attention?category=failed_preparation">Failed preparation: {{ counts.failed_preparation }}</a> ·
+<a href="/automatic-applications/questions/attention?category=missing_answers">Captured questions: {{ counts.missing_answers }}</a> ·
+<a href="/automatic-applications/questions/attention?category=manual_review">Other manual review: {{ counts.manual_review }}</a>
+</nav>
+<form method="get" action="/automatic-applications/questions/attention">
+<label for="attention-category">Show attention type</label>
+<select id="attention-category" name="category">
+<option value="all" {% if selected_category=='all' %}selected{% endif %}>All issues — priority order</option>
+<option value="authentication" {% if selected_category=='authentication' %}selected{% endif %}>Authentication requirements</option>
+<option value="missing_answers" {% if selected_category=='missing_answers' %}selected{% endif %}>Captured questions / answer approvals</option>
+<option value="failed_preparation" {% if selected_category=='failed_preparation' %}selected{% endif %}>Failed preparations</option>
+<option value="manual_review" {% if selected_category=='manual_review' %}selected{% endif %}>Other manual review</option>
+</select><button type="submit">Filter</button>
+</form>
+<p>Priority: authentication, failed preparation, active/interrupted workflows, captured questions, other manual reviews. These categories reflect local records, not verified employer requirements.</p>
+{% if items %}
+<section class="simple-agent-next" id="attention-start-here" aria-label="What to check first">
+<h2>Start here</h2>
+{% for item in items[:3] %}
+{% set step = item.next_step if item.next_step is defined else none %}
+{% if step %}
+<p><strong>{{ item.company or 'Employer' }} — {{ item.title or 'Position' }}:</strong> {{ step.instruction }} <a href="{{ step.url }}">{{ step.label }}</a></p>
+{% endif %}
+{% endfor %}
+<p>These are local review tasks, not submitted applications. More tasks appear in the detailed table below.</p>
+</section>
+{% endif %}
+{% if items %}
+<table><thead><tr><th>Application</th><th>Priority</th><th>Current state</th><th>Questions</th><th>Authentication</th><th>Manual attention</th><th>Latest attempt category</th><th>Next action</th></tr></thead><tbody>
+{% for item in items %}<tr>
+<td>{{ item.company or 'Employer' }} — {{ item.title or 'Position' }} (#{{ item.application_id }})</td>
+<td>{{ item.priority }} — {{ item.priority_label }}</td><td>{{ item.state }}</td><td>{{ item.questions }}</td>
+<td>{{ 'User action required' if item.authentication else 'Not flagged' }}</td>
+<td>{{ item.manual }}</td><td>{{ item.last_category }}{% if item.last_at %} ({{ item.last_at }}){% endif %}</td>
+<td>{% if item.next_step is defined %}<a href="{{ item.next_step.url }}">{{ item.next_step.label }}</a>{% else %}<a href="{{ item.review_url }}">Review outstanding tasks</a>{% endif %} · <a href="/automatic-applications/{{ item.application_id }}">Application details</a></td>
+</tr>{% endfor %}</tbody></table>
+{% else %}<p>No records match this filter in the current local queue.</p>{% endif %}
+<p><a href="/automatic-applications/questions">Application Questions</a> · <a href="/automatic-applications/questions/offline-readiness">Offline Readiness</a></p>
+{% endblock %}

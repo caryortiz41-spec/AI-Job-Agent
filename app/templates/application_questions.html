@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Application Questions | AI Job Agent{% endblock %}
+{% block content %}
+<h1>Application Questions</h1>
+<p>Local preparation review only. No employer account creation, contact, or application submission.</p>
+<p><strong>{{ draft_summary.written_answers_needed }}</strong> written answer(s) to review · <strong>{{ draft_summary.approved_local_drafts }}</strong> written draft(s) approved locally · <strong>{{ summary.answer_needed }}</strong> recognized field(s) needing answers · <strong>{{ draft_summary.recognized_answers_ready }}</strong> recognized answer(s) available · <strong>{{ draft_summary.other_manual_reviews }}</strong> other manual item(s).</p>
+<p>Approved locally means saved for this exact question and application, <strong>not submitted or validated by the employer</strong>. The preparation record may still need a fresh review.</p>
+<p><a href="/automatic-applications/questions/attention">Needs Your Attention — consolidated review</a></p>
+<p><a href="/automatic-applications/questions/approval-queue">Open grouped approval queue</a></p>
+<p><a href="/automatic-applications/questions/offline-readiness">View offline readiness report</a></p>
+<p>Recognized fields can be saved after explicit confirmation in <a href="/settings#career-profile">Candidate Answers</a>. Saved answers do not bypass employer validation. Unknown questions, declarations, consent, and authentication require manual review.</p>
+{% if questions %}
+<ul>
+{% for q in questions %}
+<li><strong>{{ q.company or 'Employer' }} — {{ q.title or 'Position' }}</strong>
+  <span>({{ q.state }})</span> — {{ q.field_key }}: {{ q.message }}
+  {% if q.review_prompt %}<p>Unfamiliar employer question (manual review only): <strong>{{ q.review_prompt }}</strong></p>{% endif %}
+  {% if q.review_prompt %}
+  <p><strong>{{ 'Approved locally — employer review still required' if q.draft_approved_locally else 'Written answer needs review or approval' }}</strong></p>
+  <form method="get" action="/automatic-applications/questions/drafts">
+    <input type="hidden" name="application_id" value="{{ q.application_id }}">
+    <input type="hidden" name="prompt" value="{{ q.review_prompt }}">
+    <button type="submit">{{ 'Review approved answer or revise it' if q.draft_approved_locally else 'Write or review answer' }}</button>
+  </form>
+  {% elif q.answer_ready %}
+  <p><strong>Recognized answer available</strong> — rerun preparation only after reviewing this application; the employer has not validated it.</p>
+  {% elif q.can_save %}
+  <p><strong>Recognized answer needs confirmation.</strong></p>
+  {% else %}
+  <p><strong>Manual review required.</strong> No answer is saved automatically.</p>
+  {% endif %}
+  <a href="/automatic-applications/{{ q.application_id }}">Review preparation</a>
+  {% if q.can_save %} · <a href="/settings#career-profile">Review and approve answer</a>{% endif %}
+</li>
+{% endfor %}
+</ul>
+{% else %}<p>No unresolved application questions have been recorded.</p>{% endif %}
+<p><a href="/automatic-applications">Back to Applications</a></p>
+{% endblock %}

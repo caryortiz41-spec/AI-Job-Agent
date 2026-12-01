@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Browser-Assisted Applications | Genesis{% endblock %}
+{% block content %}
+<h1>Browser-assisted applications</h1>
+<p><strong>{{ items|length }} saved Greenhouse jobs with preliminary scores of at least 75%.</strong> This is a review queue, not a list of verified qualification matches or confirmed offers. {{ ready }} currently clear the local preparation preflight.</p>
+<p>For each job, confirm you have not already applied, inspect the tailored resume, and open a visible Chrome window with your saved details prefilled. You must review employer questions and click the final Apply button yourself.</p>
+<table>
+<thead><tr><th>Role and employer</th><th>Preliminary match</th><th>Prefill readiness</th><th>Review</th></tr></thead>
+<tbody>{% for item in items %}
+<tr>
+<td>{{ item.company }} — {{ item.title }}<div>{{ item.location or 'Location not recorded' }}</div></td>
+<td>{{ item.match_score }}%</td>
+<td>{% if item.can_launch %}Ready for attended browser{% else %}{{ item.blockers|join('; ') }}{% endif %}</td>
+<td><a href="/applications/attended/{{ item.id }}">Open application review</a></td>
+</tr>
+{% else %}<tr><td colspan="4">No currently scored Greenhouse candidates meet the 75% threshold.</td></tr>{% endfor %}
+</tbody></table>
+<p>Applications are not sent automatically from this page. Check for an employer receipt and record the result in Genesis; ambiguous outcomes must not be resubmitted.</p>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Application Queue | AI Job Agent{% endblock %}
+{% block page_styles %}<style>body{font-family:Arial,sans-serif;color:#1e293b;background:#f3f6fb;margin:0}main{max-width:1100px;margin:30px auto;padding:0 20px}section{background:white;border-radius:12px;padding:22px;margin:20px 0}a{color:#164b94}button,input{font:inherit;padding:9px}form{margin:12px 0}.badge{font-weight:bold}label{display:block;margin:8px 0}</style>{% endblock %}
+{% block content %}
+<h1>Application Queue</h1>
+<p>Prepare locally, review each application, then complete and submit it on the employer's website. Nothing here submits applications or contacts employers.</p>
+<section><h2>Add a saved opportunity</h2><form method="post" action="/application-queue/add"><label>Saved job ID <input type="number" min="1" name="job_id" required></label><button>Add to Queue</button></form>
+<form method="post" action="/application-queue/refresh"><label><input type="checkbox" name="confirmed" value="yes" required> Find strong verified matches that meet my configured preferences.</label><button>Refresh strong candidates</button></form>
+<p>Unverified preliminary estimates and legacy scores are not automatically queued. Manual entries retain warnings and still require review.</p></section>
+{% for item in items %}<section>
+<h2><a href="/application-queue/{{ item.id }}">{{ item.company or 'Employer not listed' }} — {{ item.title }}</a></h2>
+<p>{{ item.location or 'Location not listed' }} |
+{% if item.salary_min is not none %}${{ '{:,}'.format(item.salary_min) }}{% endif %}
+{% if item.salary_max is not none %} – ${{ '{:,}'.format(item.salary_max) }}{% endif %}
+{% if item.salary_min is none and item.salary_max is none %}Compensation unknown{% endif %}</p>
+<p class="badge">{{ item.state|replace('_',' ')|title }}</p><p>Saved score: {{ item.score if item.score is not none else 'None' }} | {{ item.assessment.explanation }}</p>
+{% if item.state=='queued' %}<p>{{ 'Authorized; waiting for an available preparation worker.' if item.authorized else 'Awaiting your approval for preparation.' }}</p>{% endif %}
+<p><a href="/application-queue/{{ item.id }}">Review application and next actions</a> | <a href="/jobs/{{ item.job_id }}">Job details</a></p>
+</section>{% else %}<section><p>No queue entries. A verified match must meet your salary and relevance requirements before automatic intake; you can add a saved job by ID for your own review.</p></section>{% endfor %}
+{% endblock %}

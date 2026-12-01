@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Question Approval Queue | AI Job Agent{% endblock %}
+{% block content %}
+<h1>Question Approval Queue</h1>
+<p>This is a local review queue, not a live employer questionnaire. Recognized fields can be approved in the existing saved-answer form. Only conservatively screened unfamiliar question labels may appear in the Questions inbox; they cannot be answered automatically.</p>
+{% if queue %}
+<ul>{% for item in queue %}<li><strong>{{ item.field_key }}</strong> — {{ item.count }} application(s) waiting.
+{% if item.can_approve %}<a href="/automatic-applications">Review and approve in Candidate Answers</a>{% else %}Manual review required; no automatic answer reuse.{% endif %}
+{% for id in item.applications %}<a href="/automatic-applications/{{ id }}">Application {{ id }}</a>{% endfor %}</li>{% endfor %}</ul>
+{% else %}<p>No outstanding questions currently require approval.</p>{% endif %}
+<p><a href="/automatic-applications/questions">Back to Questions</a></p>
+{% endblock %}

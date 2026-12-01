@@ -1,0 +1,51 @@
+{{ report.subject }}
+Generated: {{ report.generated_at }}
+Timestamped period: {{ report.start }} to {{ report.end }} (end exclusive).
+{{ report.date_note }}
+{{ report.timestamp_note }}
+
+DAILY OVERVIEW
+{% for label,key in [('Newly saved/discovered jobs','new_jobs'),('New strong AI assessments (possibly preliminary)','new_strong_matches'),('Successfully prepared resume records','resumes_prepared'),('Applications awaiting review / preparation approval','applications_awaiting_review'),('Recorded submissions (calendar date)','applications_submitted'),('Employer responses recorded (calendar date)','employer_responses'),('Interviews recorded (calendar date)','interviews'),('Completed follow-ups (calendar date)','completed_follow_ups'),('Upcoming follow-up due dates','upcoming_follow_ups')] %}{{ label }}: {{ report.summary[key] }}
+{% endfor %}Saved jobs, resumes, queue intake and approvals are NOT submissions.
+
+TOP FIVE RECOMMENDED JOBS (current as of generation, not necessarily new today)
+{% for job in report.top_jobs %}
+{{ loop.index }}. {{ job.company }} — {{ job.title }}
+Location: {{ job.location }} | {{ job.work_mode }}
+Salary: {{ job.salary }}
+AI score: {{ job.score }} / 100 | {{ job.verification }}
+{{ job.explanation }}
+{{ job.preference_note }}
+{% if job.posting_url %}Posting: {{ job.posting_url }}{% endif %}
+Local details: {{ job.local_url }}
+{% else %}No eligible strong recommendations recorded.
+{% endfor %}
+RESUME PREPARATION (successful completed records only)
+{% for row in report.resumes %}#{{ row.id }} {{ row.company }} — {{ row.title }}; recorded completion {{ row.completed_at }}
+{{ row.url }}
+{% else %}No completed resumes in this timestamped period.
+{% endfor %}
+APPLICATION QUEUE (preparation, not submission)
+{% for row in report.queue %}{{ row.company }} — {{ row.title }} | {{ row.state }} | {{ row.url }}
+{% else %}No pending queue items requiring action.
+{% endfor %}
+APPLICATION ACTIVITY (recorded calendar date {{ report.day }}, exact times not assumed)
+{% for row in report.applications %}Recorded submission: {{ row.company }} — {{ row.position }} | {{ row.date }}
+{{ row.response }} | {{ row.notes }}
+{% else %}No explicitly recorded submissions with usable dates for this calendar date.
+{% endfor %}{% for row in report.events %}{{ row.date }} | {{ row.activity_type }} | {{ row.company }} — {{ row.position }}
+{{ row.detail or row.notes }} | Source: {{ row.source }} | Entered: {{ row.entry_timestamp }}
+{% endfor %}Unassigned/uncertain rows excluded: {{ report.uncertain|length }}
+
+UPCOMING FOLLOW-UPS (planned, not completed)
+{% for row in report.due %}{{ row.date }} | {{ row.company }} — {{ row.title }} | {{ row.url }}
+{% else %}No recorded upcoming follow-up due dates in the next seven days.
+{% endfor %}
+AGENT HEALTH
+{% for row in report.health %}{{ row.label }}: {{ row.status }}
+{% if row.start %}Most recent start: {{ row.start }} | exit: {{ row.finished }}
+{% endif %}Checked: {{ row.checked_at }}
+{% endfor %}
+{{ report.notice }}
+{{ report.local_links_note }}
+Local daily report history: {{ report.base_url }}/daily-email-reports

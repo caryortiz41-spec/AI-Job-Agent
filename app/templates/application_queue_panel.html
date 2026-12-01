@@ -1,0 +1,10 @@
+<section class="panel" id="application-queue" style="margin-top:24px">
+<h2>Application Queue</h2>
+<p>Supervised preparation. Approval is not submission. You complete and submit applications yourself.</p>
+<p><a href="/application-queue">Review the application queue</a></p>
+{% for item in queue_items %}
+<p><a href="/application-queue/{{ item.id }}">{{ item.company or 'Employer not listed' }} — {{ item.title }}</a>
+| {{ item.state|replace('_',' ') }} | {{ item.score if item.score is not none else 'No saved score' }}
+| {{ 'Verified assessment' if item.assessment.verified else 'Evidence/score require review' }}</p>
+{% else %}<p>No queued applications yet. Add a saved job manually or refresh conservative verified-match candidates.</p>{% endfor %}
+</section>

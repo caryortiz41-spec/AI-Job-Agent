@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Daily Application Readiness | Genesis AI Job Agent{% endblock %}
+{% block content %}
+<h1>Daily Application Readiness</h1>
+<p><a href="/">Back to Job Search Overview</a> · <a href="/automatic-applications">Application preparation</a> · <a href="/applications/supervised-review/71">UPSTACK supervised pilot checklist</a></p>
+<p class="muted">Local preparation and evidence review only. This report does not indicate that an employer received an application.</p>
+<p><a href="/assessment-review">Review incomplete AI assessments and reasons</a></p>
+{% if report %}
+<p>Last refreshed (UTC): {{ report.checked_at }}</p>
+<p><strong>Employer submissions: {% if report.live_employer_submissions_locked %}Locked{% else %}Specific reviewed release required{% endif %}</strong></p>
+<p>Automatic local compatibility checks: {{ 'On' if report.compatibility_enabled else 'Off' }} · Resume/form preparation: {{ 'On' if report.preparation_enabled else 'Off' }} · Cover letters: {{ 'On' if report.cover_letters_enabled else 'Off' }}</p>
+<section><h2>Your next actions ({{ report.actions|length }})</h2>
+{% if report.actions %}<ol>{% for action in report.actions %}<li><a href="{{ action.url }}"><strong>{{ action.field|default(action.type)|replace('_',' ')|title }}</strong></a> — {{ action.message }}{% if action.count is defined %} ({{ action.count }} records){% endif %}</li>{% endfor %}</ol>
+{% else %}<p>No open blockers recorded in the current local snapshot.</p>{% endif %}</section>
+<section><h2>Contact-answer confirmations</h2><ul>{% for contact in report.contacts %}<li>{{ contact.field|title }}: {{ contact.status }}</li>{% else %}<li>No contact status recorded.</li>{% endfor %}</ul><p class="muted">Private answer values are not stored in this report.</p></section>
+<section><h2>Review pipeline</h2><p>Prepared queue records: {{ report.queue|length }} · Application records requiring attention: {{ report.application_attention|length }} · Verified high-match saved positions: {{ report.verified_high_match_count }}</p>
+<section id="awaiting-first-evaluation"><h3>Awaiting first career evaluation ({{ report.first_evaluation_count|default(0) }})</h3>
+<p class="muted">Active unscored jobs without a prior match-assessment attempt. Charleston and South Carolina opportunities and relevant IT leadership roles appear first. The daily matcher evaluates up to 10 jobs; listed jobs are not application-ready and may require salary or location approval.</p>
+{% if report.first_evaluation_shortlist %}<ol>{% for job in report.first_evaluation_shortlist %}
+<li><a href="{{ job.review_url }}">{{ job.company }} — {{ job.title }}</a> (Job #{{ job.job_id }}) · {{ job.category }} · {{ job.location }}{% if job.salary_min is not none %} · listed minimum ${{ '{:,}'.format(job.salary_min|int) }}{% else %} · salary unknown{% endif %} · not yet scored · <a href="/qualification-review/{{ job.job_id }}">Review explicit qualification requirements</a></li>
+{% endfor %}</ol>{% else %}<p>No unattempted jobs in the supported technical categories are in the current shortlist.</p>{% endif %}</section>
+<h3>Preliminary matches awaiting evidence review ({{ report.preliminary_review_count|default(0) }})</h3>
+<p class="muted">Scores below are unverified AI estimates, not proof of eligibility or permission to apply. The shortlist displays up to ten; compensation may be unknown.</p>
+{% if report.preliminary_review_shortlist %}<ol>{% for job in report.preliminary_review_shortlist %}
+<li><a href="{{ job.review_url }}">{{ job.company }} — {{ job.title }}</a> (Job #{{ job.job_id }}) · preliminary {{ job.preliminary_score }}% · {{ job.location }}{% if job.salary_min is not none %} · listed minimum ${{ '{:,}'.format(job.salary_min|int) }}{% else %} · salary unknown{% endif %}</li>
+{% endfor %}</ol><p><a href="/preliminary-matches">Review all preliminary matches</a></p>
+{% else %}<p>No active unverified scored matches currently awaiting review.</p>{% endif %}
+{% if report.queue %}<h3>Application queue</h3><ul>{% for item in report.queue %}<li><a href="{{ item.review_url }}">Job #{{ item.job_id }}</a> — {{ item.state }}</li>{% endfor %}</ul>{% endif %}
+{% if report.application_attention %}<h3>Application attention</h3><ul>{% for item in report.application_attention %}<li><a href="{{ item.review_url }}">Job #{{ item.job_id }}</a> — {{ item.state }}</li>{% endfor %}</ul>{% endif %}</section>
+{% else %}<p>No daily report has been generated yet. The local daily workflow creates this report after application preparation, or it can be generated manually using the local diagnostic command.</p>{% endif %}
+{% endblock %}

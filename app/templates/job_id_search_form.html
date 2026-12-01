@@ -1,0 +1,5 @@
+<form method="get" action="/jobs/lookup" class="job-id-search">
+<label for="lookup-job-id">Job ID <input id="lookup-job-id" name="job_id" type="text" inputmode="numeric" maxlength="19" required value="{{ lookup_value|default('') }}" aria-describedby="job-id-help"></label>
+<button type="submit">Find Job</button>
+<p id="job-id-help">Exact numeric ID across all saved jobs, including Applied and Not Interested.</p>
+</form>

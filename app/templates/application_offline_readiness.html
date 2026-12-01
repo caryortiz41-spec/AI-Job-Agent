@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Offline Readiness | AI Job Agent{% endblock %}
+{% block content %}
+<h1>Offline Application Readiness</h1>
+<p>This report checks locally approved unfamiliar questions against <strong>synthetic text-area assumptions</strong>. It does not inspect or validate current employer form controls. It cannot establish that an actual application is ready to submit.</p>
+<p>No employer requests, form filling, or application submissions are performed by this page. Unsupported control types cannot be confirmed from stored question text; all listed control types remain unverified.</p>
+{% if reports %}
+<table>
+<thead><tr><th>Application</th><th>Local preparation status</th><th>Local questions ready</th><th>Missing approvals</th><th>Other manual attention</th><th>Control type not verified</th><th>Employer form verified</th><th>Review</th></tr></thead>
+<tbody>
+{% for item in reports %}
+<tr><td>{{ item.company or 'Employer' }} — {{ item.title or 'Position' }} (#{{ item.application_id }})</td>
+<td>{{ "Ready for Re-Preparation (local checks only)" if item.ready_for_repreparation else "Review required before re-preparation" }}</td>
+<td>{{ item.ready }} of {{ item.total }}</td><td>{{ item.missing_approval }}</td><td>{{ item.manual_attention + item.unsupported_control }}</td><td>{{ item.control_type_unverified }}</td>
+<td>No — offline assumptions only</td><td>
+{% if item.ready_for_repreparation %}
+<form method="post" action="/automatic-applications/questions/reprepare">
+<input type="hidden" name="application_id" value="{{ item.application_id }}">
+<label><input type="checkbox" name="confirmed" value="true" required> I authorize a new preparation attempt only; no submission.</label>
+<button type="submit">Retry preparation manually</button>
+</form>
+{% endif %}
+<details><summary>Preparation attempt history ({{ item.retry_history|length }} recent)</summary>
+{% if item.retry_history %}<ul>{% for attempt in item.retry_history %}
+<li>{{ attempt.started_at or attempt.last_at }} — {{ attempt.outcome }}; {{ attempt.category }} (last state: {{ attempt.last_state }}) <a href="{{ attempt.review_url }}">{{ attempt.review_label }}</a></li>
+{% endfor %}</ul>{% else %}<p>No recorded browser preparation attempts.</p>{% endif %}
+<p>Outstanding questions are shown in the application review checklist below. Historical outcomes do not verify an employer submission.</p>
+</details>
+<details id="review-checklist-{{ item.application_id }}"><summary>Application review checklist</summary>
+<ul>{% for task in item.checklist %}
+<li>{{ 'Locally checked' if task.complete else 'Needs review' }} — {{ task.label }}: {{ task.detail }}
+{% if task.url %}<a href="{{ task.url }}">Open review</a>{% endif %}</li>
+{% endfor %}</ul>
+</details>
+<a href="/automatic-applications/{{ item.application_id }}">Review application</a>
+{% for link in item.review_links %}<div><a href="{{ link.url }}">{{ link.label }} {{ loop.index }}</a></div>{% endfor %}
+{% if item.other_manual_issues %}<div><a href="/automatic-applications/questions">Review other unresolved questions</a></div>{% endif %}
+</td></tr>
+{% endfor %}
+</tbody></table>
+{% else %}<p>No applications currently have unresolved questions to assess.</p>{% endif %}
+<p><a href="/automatic-applications/questions/attention">Needs Your Attention — consolidated review</a> · <a href="/automatic-applications/questions">Back to Application Questions</a></p>
+{% endblock %}

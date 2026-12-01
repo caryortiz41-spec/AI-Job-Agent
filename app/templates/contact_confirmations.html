@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Contact Confirmations | Genesis AI Job Agent{% endblock %}
+{% block content %}
+<h1>Confirm Contact Details for Applications</h1>
+{% if request.query_params.get("message") == "Confirmation saved" %}<p role="status">Confirmation saved for local preparation. No application was sent.</p>{% endif %}
+<p><a href="/application-readiness-report">Back to Daily Application Readiness</a> · <a href="/automatic-applications/questions">Application questions</a></p>
+<p>Your previous answers are not displayed here. Enter the correct current value for each field you choose to confirm, then explicitly authorize saving it for local application preparation. No values are sent to an employer from this page.</p>
+{% for key,label,input_type,placeholder in [('email','Email address','email','Current email address'),('phone','Phone number','tel','Current phone number'),('linkedin','LinkedIn profile URL','url','https://www.linkedin.com/in/...')] %}
+<section id="confirm-{{ key }}" aria-labelledby="heading-{{ key }}">
+<h2 id="heading-{{ key }}">{{ label }}</h2>
+<p>Current status: <strong>{{ statuses.get(key,'Not assessed') }}</strong></p>
+{% if statuses.get(key) == 'Current saved answer' or statuses.get(key) == 'Confirmed in profile' %}<p>This field is currently confirmed. Only replace it if its value has changed.</p>{% endif %}
+<form method="post" action="/automatic-applications/contact-confirmations/save" autocomplete="off">
+<input type="hidden" name="field_key" value="{{ key }}">
+<label>Verified {{ label }} <input type="{{ input_type }}" name="value" placeholder="{{ placeholder }}" maxlength="1000" autocomplete="off" required></label>
+<label><input type="checkbox" name="confirmed" value="true" required> I confirm that this is my correct current {{ label|lower }} and authorize its use in local application preparation.</label>
+<button type="submit">Save confirmed {{ label }}</button>
+</form>
+</section>
+{% endfor %}
+<p>These confirmations do not answer sensitive application questions, approve qualifications, or authorize applications to be submitted. Other fields and source-backed career facts remain in <a href="/settings#career-profile">Candidate Answers</a>.</p>
+{% endblock %}

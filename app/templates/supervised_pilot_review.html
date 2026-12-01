@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}Supervised Application Pilot | Genesis AI Job Agent{% endblock %}
+{% block content %}
+<h1>Supervised application review — job #{{ item.job_id }}</h1>
+<p><a href="/jobs/{{ item.job_id }}">Saved job</a> ·
+<a href="/automatic-applications">Application readiness and outside-history review</a> ·
+<a href="{{ item.posting_url }}" target="_blank" rel="noopener noreferrer">Official employer posting</a></p>
+<h2>{{ item.company }} — {{ item.title }}</h2>
+{% if request.query_params.get('message') in ('Contact confirmation saved','History review saved') %}<p role="status">{{ request.query_params.get('message') }} locally. No application was sent.</p>{% endif %}
+<p><strong>Employer submission is locked.</strong> This page shows a fresh local preflight and allows you to save your own confirmed details and history. It does not fill or submit employer forms, or approve applications.</p>
+<p>Platform: {{ item.platform }} · Source readiness: {{ item.source_readiness }}</p>
+<h2>Required fields</h2>
+<ul>{% for key in item.required_field_names %}
+<li>{{ key|replace('_',' ')|title }}:
+{% if key in item.unresolved_required_field_names %}<strong>Needs confirmation</strong>
+{% else %}Resolved locally (verify before use){% endif %}</li>
+{% else %}<li>No required fields were reliably identified.</li>{% endfor %}</ul>
+<p>Available documents: {{ item.document_types_available|join(', ') if item.document_types_available else 'No verified documents' }}</p>
+<h2>Browser submission compatibility</h2>
+{% if transport %}
+<p><strong>{{ transport.classification|replace('_',' ')|title }}</strong> — {{ transport.reason }}.</p>
+<p>Public HTTP status: {{ transport.http_status|default('Unknown') }} · Native POST supported: {{ 'Structural candidate only; further checks required' if transport.native_post_supported else 'No' }}.</p>
+<p class="muted">This saved read-only check is not an approval. A JS-driven or redirected form requires a separately reviewed approach; never bypass access restrictions.</p>
+{% else %}<p>No read-only transport result recorded for this job. Submission compatibility has not been established.</p>{% endif %}
+{% if greenhouse_audit %}
+<h2>Greenhouse public form structure</h2>
+<p><strong>Unattended submission compatible: No</strong>. This is an anonymous static-page check, not a verified hydrated form.</p>
+<ul>
+<li>Controls lacking form name attributes: {{ greenhouse_audit.name_missing_count|default('Unknown') }}</li>
+<li>Identified employer questions: {{ greenhouse_audit.mapped_question_semantics|default([])|join(', ') if greenhouse_audit.mapped_question_semantics|default([]) else 'None' }} (values still require verification)</li>
+<li>Unidentified employer-specific questions: {{ greenhouse_audit.employer_question_count|default('Unknown') }}</li>
+<li>Sensitive declarations: {{ greenhouse_audit.sensitive_declaration_fields|default([])|join(', ') }}</li>
+<li>Fields with ARIA-required hints: {{ greenhouse_audit.aria_required_hints|default([])|join(', ') if greenhouse_audit.aria_required_hints|default([]) else 'None observed' }}</li>
+<li>Fields with starred labels: {{ greenhouse_audit.label_starred_hints|default([])|join(', ') if greenhouse_audit.label_starred_hints|default([]) else 'None observed' }}</li>
+<li>Native HTML required attributes: {{ greenhouse_audit.static_required_fields|default([])|length }} detected. ARIA and label hints are not proof of the employer's final validation requirements.</li>
+</ul>
+{% endif %}
+{% if js_readiness %}
+<section id="greenhouse-js-readiness">
+<h2>Hydrated Greenhouse JavaScript compatibility</h2>
+<p>Anonymous browser inspection: {{ js_readiness.checked_at }}. No candidate details entered and no employer application sent.</p>
+<p>JavaScript submission supported: <strong>No</strong>. The form's data transmission, validation and confirmation need separate verification.</p>
+<ul>
+<li>Recognized fields: {{ js_readiness.mapped_fields|join(', ') }}</li>
+<li>Required indicators: {{ js_readiness.required_field_keys|join(', ') }}</li>
+<li>Sensitive declarations: {{ js_readiness.sensitive_declaration_ids|join(', ') }}</li>
+<li>Blocked background POST requests during public inspection: {{ js_readiness.background_post_blocked }}</li>
+{% for issue in js_readiness.issues %}<li>Review blocker: {{ issue }}</li>{% endfor %}
+</ul>
+</section>
+{% endif %}
+{% if offline_bridge %}
+<section id="greenhouse-offline-bridge">
+<h2>Live Greenhouse form — offline synthetic staging</h2>
+<p><strong>Staging passed, submission unsupported.</strong> Public form resources loaded before the browser went offline. Only synthetic contact data and a synthetic PDF were staged. No employer application was sent.</p>
+<ul>
+<li>Checked: {{ offline_bridge.checked_at }}</li>
+<li>Staged field types: {{ offline_bridge.field_names_staged|join(', ') }}</li>
+<li>ARIA required indicators: {{ offline_bridge.aria_required_controls|join(', ') if offline_bridge.aria_required_controls else 'None observed' }}</li>
+<li>Blocked write requests: {{ offline_bridge.write_requests_blocked }}</li>
+{% if offline_bridge.client_validation and offline_bridge.client_validation.exercised %}
+<li>Offline synthetic submit click: executed with all network requests prohibited</li>
+<li>Employer POST attempts after click: {{ offline_bridge.client_validation.new_blocked_writes }} (zero is NOT a pass)</li>
+<li>Client-side validation status: {{ offline_bridge.client_validation.interpretation }}</li>
+{% endif %}
+<li>Native HTML validation result: {{ offline_bridge.native_validity_only }} (not authoritative for React rules)</li>
+</ul>
+<p>Remaining: validate Greenhouse's dynamic server-side requirements, authorized file uploads, sensitive questions, and trustworthy employer confirmation. None of these has been proven by the offline test.</p>
+</section>
+{% endif %}
+<section id="offline-package-preview">
+<h2>Saved package integrity — read-only preview</h2>
+<p><strong>{{ 'Ready for supervised offline preparation' if offline_preview.can_start_supervised_offline_preparation else 'Further review required before preparation' }}</strong>. This panel does not open an employer browser or send an application.</p>
+<ul>
+<li>Mapped required fields: {{ offline_preview.resolved_required_field_names|join(', ') if offline_preview.resolved_required_field_names else 'None' }}</li>
+<li>Missing required mappings: {{ offline_preview.unresolved_required_field_names|join(', ') if offline_preview.unresolved_required_field_names else 'None in the saved inspection' }}</li>
+{% for doc in offline_preview.documents %}<li>{{ doc.kind|title }}: {{ 'Valid PDF with unchanged checksum' if doc.integrity_verified else 'Missing or changed; review required' }}{% if doc.filename %} ({{ doc.filename }}){% endif %}</li>{% endfor %}
+{% for issue in offline_preview.local_preparation_blockers %}<li>Remaining preparation blocker: {{ issue }}</li>{% endfor %}
+</ul>
+<p>Saved form fields may differ from the current live employer form. Live Greenhouse JavaScript submission remains unsupported.</p>
+</section>
+<section id="supervised-offline-preparation">
+<h2>Supervised offline preparation</h2>
+<p>The existing browser preparation worker can stage verified details locally after isolating network access. It cannot save an employer draft or submit an application.</p>
+{% if latest_preparation %}<p>Existing preparation: <a href="/automatic-applications/{{ latest_preparation.id }}">Review attempt #{{ latest_preparation.id }}</a> — {{ latest_preparation.state }}</p>{% endif %}
+{% if preparation_issues %}
+<p><strong>Preparation cannot restart yet:</strong></p>
+<ul>{% for issue in preparation_issues %}<li>{{ issue }}</li>{% endfor %}</ul>
+<p>Complete the confirmations below before attempting another local preparation.</p>
+{% else %}
+<form method="post" action="/applications/supervised-review/{{ item.job_id }}/prepare-offline">
+<label><input type="checkbox" name="confirmed" value="true" required> I approve a new local, offline-before-fill preparation attempt for this exact job. I understand no application will be sent.</label>
+<button type="submit">Start supervised offline preparation</button>
+</form>
+{% endif %}
+</section>
+<section id="supervised-handoff">
+<h2>Manual application handoff</h2>
+<p>This is a practical fallback while automated employer submission remains unsupported. Opening the posting or downloading a resume does not submit an application or update the application history.</p>
+{% if handoff.resume_available %}<p><a href="{{ handoff.resume_download_url }}">Download the latest validated tailored PDF resume</a></p>
+{% else %}<p>The tailored resume is not currently verified. Return to <a href="/jobs/{{ item.job_id }}">the job details</a> to prepare one before applying.</p>{% endif %}
+{% if handoff.official_posting_url %}<p><a href="{{ handoff.official_posting_url }}" target="_blank" rel="noopener noreferrer">Open the official employer application in a new tab</a></p>
+{% else %}<p>The employer application URL requires review and cannot be opened from this handoff.</p>{% endif %}
+<p>On the employer page, review the required questions, sensitive disclosures, and attachments yourself. Do not mark the job submitted in Genesis unless the employer confirms receipt.</p>
+</section>
+<section id="contact-confirmations">
+<h2>Confirm contact details for this application</h2>
+<p>Enter the current value for each detail you choose to confirm. Previously saved values are never displayed here. These controls only save local answers; no employer is contacted.</p>
+{% for key,label,input_type in [('email','Email address','email'),('phone','Phone number','tel'),('linkedin','LinkedIn URL','url')] %}
+<details id="confirm-{{ key }}"><summary>{{ label }} — {{ item.contact_verification_states.get(key,'Not verified') }}</summary>
+<form action="/automatic-applications/contact-confirmations/save" method="post" autocomplete="off">
+<input type="hidden" name="field_key" value="{{ key }}">
+<input type="hidden" name="review_job_id" value="{{ item.job_id }}">
+<label>Confirmed {{ label }} <input type="{{ input_type }}" name="value" autocomplete="off" maxlength="1000" required></label>
+<label><input type="checkbox" name="confirmed" value="true" required> I confirm this value is accurate and authorize local application preparation.</label>
+<button type="submit">Save {{ label }}</button>
+</form></details>
+{% endfor %}
+</section>
+<section id="history-confirmation"><h2>Confirm outside application history</h2>
+{% if item.submission_history_needs_confirmation %}
+<p>Check your email and any other job-application accounts before choosing a result. A previous local preparation attempt does not establish whether an employer received an application.</p>
+<form action="/automatic-applications/readiness/{{ item.job_id }}/external-history" method="post">
+<input type="hidden" name="review_return" value="true">
+<label>For this exact job posting <select name="decision" required>
+<option value="" selected disabled>Select after checking</option>
+<option value="confirmed_not_submitted">I have NOT submitted an application elsewhere</option>
+<option value="confirmed_submitted">I already submitted an application elsewhere</option>
+</select></label>
+<label><input type="checkbox" name="confirmation" value="confirmed" required> I personally verified this answer for this job posting.</label>
+<button type="submit">Save application-history confirmation</button>
+</form>
+{% else %}<p>No outstanding outside-application confirmation is shown by the current readiness assessment. Review the details before proceeding.</p>{% endif %}
+<p><a href="/automatic-applications?view=history#preparation-history">Inspect existing local preparation history</a></p>
+</section>
+<section id="attended-browser-apply">
+<h2>Browser-assisted Greenhouse application</h2>
+<p><a href="/applications/attended/{{ item.job_id }}">Open attended application prefill review</a>. This fills the verified details and resume in a visible Chrome browser after the outside-application history is confirmed. The final Apply click stays yours.</p>
+</section>
+<h2>Other next steps</h2>
+<p><a href="/automatic-applications?view=history#preparation-history">Review your previous local preparation record</a> and check any declarations directly on the employer's application before authorizing a future submission. Existing preparation records do not prove an application was sent.</p>
+<h2>Outstanding blockers</h2>
+{% if item.blocking_reasons %}<ul>{% for issue in item.blocking_reasons %}<li>{{ issue }}</li>{% endfor %}</ul>
+{% else %}<p>No current package blockers; live submission still requires separate approval.</p>{% endif %}
+<p><a href="/applications/pilot">Controlled pilot audit (submission locked)</a></p>
+{% endblock %}
