@@ -1,0 +1,11 @@
+[Unit]
+Description=AI Job Agent weekly report after daily job-agent tasks
+
+[Timer]
+OnCalendar=Mon *-*-* 11:30:00 America/New_York
+Persistent=true
+AccuracySec=1min
+Unit=ai-job-agent-weekly-report.service
+
+[Install]
+WantedBy=timers.target

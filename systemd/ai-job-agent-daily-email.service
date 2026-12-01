@@ -1,0 +1,19 @@
+[Unit]
+Description=AI Job Agent daily job-search email report (credential and test gated)
+After=ai-job-agent.service ai-job-agent-resumes.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/AI-Job-Agent
+ExecStart=%h/AI-Job-Agent/.venv/bin/python -B -u -m app.daily_email_delivery --scheduled
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONNOUSERSITE=1
+TimeoutStartSec=10min
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/AI-Job-Agent
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ai-job-agent-daily-email

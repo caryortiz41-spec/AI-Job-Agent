@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily 2:45 AM Eastern AI Job Agent AI Job Agent SQLite snapshot
+
+[Timer]
+OnCalendar=*-*-* 02:45:00 America/New_York
+Persistent=true
+AccuracySec=1min
+Unit=ai-job-agent-sqlite-backup.service
+
+[Install]
+WantedBy=timers.target

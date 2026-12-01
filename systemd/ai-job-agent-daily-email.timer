@@ -1,0 +1,11 @@
+[Unit]
+Description=AI Job Agent daily email report at 9:15 AM Eastern
+
+[Timer]
+OnCalendar=*-*-* 09:15:00 America/New_York
+Persistent=true
+AccuracySec=1min
+Unit=ai-job-agent-daily-email.service
+
+[Install]
+WantedBy=timers.target

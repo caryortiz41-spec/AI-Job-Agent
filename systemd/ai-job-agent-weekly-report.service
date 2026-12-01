@@ -1,0 +1,20 @@
+[Unit]
+Description=AI Job Agent AI Job Agent weekly local activity report
+After=ai-job-agent.service ai-job-agent-resumes.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/AI-Job-Agent
+ExecStart=%h/AI-Job-Agent/.venv/bin/python -B -u -m app.weekly_reports --scheduled
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONNOUSERSITE=1
+TimeoutStartSec=10min
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/AI-Job-Agent
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ai-job-agent-weekly-report
