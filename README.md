@@ -107,3 +107,13 @@ preliminary scores of 75+ only as **manual review leads**, never verified
 matches. It never writes scores, replays model calls, authorizes applications,
 or contacts employers. An independently checked qualification decision remains
 necessary even when the listed salary minimum is above the configured floor.
+
+### Provisional lead review before an attended application
+
+Run `python3 -m app.pilot_lead_review` to see a redacted, read-only checklist
+for active provisional 75%+ AI matches. The report distinguishes supported
+Greenhouse hosts from external manual application sites, highlights listed
+salary minimums, and flags role-title and education/credential review needs.
+A count of zero extracted requirements **does not** mean none are required:
+read the current full posting. No score, approval, employer contact, or
+submission status is modified by this command.
