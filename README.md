@@ -204,3 +204,15 @@ redirected to Disney's general careers page on December 1, 2026. Do not use
 prior snapshots to assert the job is open. Re-verify exact requisition 10154340
 before any attended submission. `app.disney_final_preflight` includes counts
 and a digest of this local review, not private profile excerpts.
+
+### Additional official ATS boards verified December 1, 2026
+
+The daily discovery sources now include Kairos Power's official Greenhouse
+board plus the verified official Ashby boards for 1mind and Specright.
+The location parser accepts the explicit `Remote - US`, `Remote – US` and
+`Remote (US)` variants without treating generic worldwide/remote locations as
+U.S. eligible. The three live board APIs were individually probed before a
+one-time import of newly discovered roles. Missing salaries remain UNKNOWN,
+not estimated, verified or waived. Incoming jobs are preliminary discovery
+leads only: job matching, qualification review, employer-site availability,
+required answers and separate application authorization remain mandatory.

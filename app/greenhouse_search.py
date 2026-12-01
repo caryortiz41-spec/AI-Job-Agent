@@ -36,6 +36,8 @@ BOARDS = {
     "intercom": "Intercom",
     "okta": "Okta",
     "gitlab": "GitLab",
+    # Official Greenhouse board API returned live postings on 2026-12-01.
+    "kairospower": "Kairos Power",
 }
 
 ROLE_TERMS = (
@@ -156,7 +158,7 @@ def us_eligible(location):
     # Explicit U.S. indicators, including remote variants.
     if re.search(
         r"\bunited states\b|\bUSA\b|\bU\.S\.\b"
-        r"|\bUS[- ]Remote\b|\bRemote[- ]US\b"
+        r"|\bUS[- ]Remote\b|\bRemote\s*[-–—]\s*US\b|\bRemote\s*\(US\)"
         r"|\bRemote in the US\b",
         location,
         re.I,

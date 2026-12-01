@@ -30,6 +30,8 @@ BOARDS = {
         "linear", "ramp", "deel",
         "retool", "ashby", "clerk",
         "mercury", "openai",
+        # Official Ashby board APIs verified live on 2026-12-01.
+        "1mind", "specright",
     ],
 }
 
