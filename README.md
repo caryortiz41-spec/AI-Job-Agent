@@ -54,3 +54,12 @@ virtual environment. `requirements-browser.txt` separately pins Playwright.
 This is a **reference snapshot**, not a complete, independently verified lockfile.
 Fresh-machine installation, browser setup, systemd paths, and local data bootstrap
 must be validated before describing this repository as deployable.
+
+## Controlled pilot triage (read-only)
+
+Run `python3 -m app.pilot_triage` on Genesis to see a minimal redacted list of
+posting IDs, preliminary scores, observed form issues, and required reviews.
+This command neither contacts employers nor changes application status. It is
+not a release authorization. A job with a high score still needs verified
+qualifications, salary review where required, form compatibility, and explicit
+individual pilot authorization before any live attempt.

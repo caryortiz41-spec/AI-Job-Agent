@@ -34,6 +34,7 @@ SMOKE_MODULES=(
     'tests.test_home_question_status',
     'tests.test_resume_source_identity',
     'tests.test_report_recipient_config',
+    'tests.test_pilot_triage',
     'tests.test_readonly_required_field_summary',
 )
 def report(target=engine,policy=None,contacts=None,rules=None,settings=None):
