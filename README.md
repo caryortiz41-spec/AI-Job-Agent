@@ -4,7 +4,7 @@ A locally hosted job-search and application-preparation project running on Linux
 
 ## Current publishing status
 
-This private GitHub repository is an initial version-control bootstrap. **The application source has not yet been published.** The working project remains on Genesis at `~/AI-Job-Agent`.
+The private GitHub repository now includes all currently active Python application modules. **This is not yet a verified standalone installation.** The live project remains on Genesis at `~/AI-Job-Agent`.
 
 The project uses a Python virtual environment, a FastAPI dashboard, SQLite, scheduled jobs, and local application-preparation tooling.
 
@@ -16,7 +16,7 @@ The repository is not a deployment system: the live Genesis service runs from th
 
 ## Next step
 
-Audit application source and tests, stage only approved files, and publish a separately reviewed source commit.
+Use `python3 -m tools.repository_readiness --json` on Genesis to inventory remaining packaging gaps. Review missing active templates and installation/service files individually before publication. Do not upload personalized branding, local systemd paths, or user data without review.
 
 ## Private report email configuration
 
@@ -32,3 +32,17 @@ the SMTP transport must use the address on the message being delivered.
 Never commit the local recipient configuration, legal reports, credentials, or
 application data. Synthetic browser tests may use reserved `example.invalid`
 email addresses; these are not deliverable mailboxes.
+
+## Live application release status
+
+The latest release preflight on Genesis remains `safe_testing_candidate`.
+Unattended employer submissions are **not** enabled. The observed blockers are:
+
+- No individually attested job reviews for the current pilot candidates.
+- The guarded JavaScript submission adapter has no verified real-employer receipts.
+- No current high-scoring Greenhouse candidate cleared read-only live-form compatibility.
+
+The correct next pilot is a **single user-reviewed compatible posting**, with
+explicit per-posting authorization and a verified employer confirmation.
+Do not infer submission from a locally prepared resume, a simulated POST,
+or a dashboard status alone.
