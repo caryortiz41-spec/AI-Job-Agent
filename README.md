@@ -17,3 +17,18 @@ The repository is not a deployment system: the live Genesis service runs from th
 ## Next step
 
 Audit application source and tests, stage only approved files, and publish a separately reviewed source commit.
+
+## Private report email configuration
+
+Report destination addresses are stored **only on Genesis**, in the Git-ignored
+`config/report_recipients.json` (owner-only permission `0600`). The expected
+JSON keys are `daily` and `attorney`. A fresh checkout without this file has
+**no configured recipients** and must not send either type of report.
+
+SMTP credentials and the existing email-delivery enablement gate remain private.
+The daily report destination and weekly attorney-report destination can differ;
+the SMTP transport must use the address on the message being delivered.
+
+Never commit the local recipient configuration, legal reports, credentials, or
+application data. Synthetic browser tests may use reserved `example.invalid`
+email addresses; these are not deliverable mailboxes.

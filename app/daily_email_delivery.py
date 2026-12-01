@@ -117,7 +117,10 @@ def transport(message,config,password):
         stage='envelope'
         for code,_ in [client.mail(config['sender'])]:
             if code!=250:raise DeliveryError('SMTP_ENVELOPE_REJECTED_'+str(code),400<=code<500)
-        code,_=client.rcpt(reports.RECIPIENT)
+        recipient_address = message.get('To', '')
+        if not isinstance(recipient_address, str) or parseaddr(recipient_address)[1] != recipient_address or not reports.report_recipient_config.EMAIL.fullmatch(recipient_address):
+            raise DeliveryError('SMTP_RECIPIENT_MISSING_OR_INVALID')
+        code,_=client.rcpt(recipient_address)
         if code not in (250,251):raise DeliveryError('SMTP_RECIPIENT_REJECTED_'+str(code),400<=code<500)
         stage='data'
         code,_=client.data(message.as_bytes(policy=SMTP_POLICY))
@@ -158,6 +161,7 @@ def record_state(id,state,error_code=None):
 
 
 def send_report(report_id,kind='daily',confirmed_test=False):
+    if not reports.RECIPIENT:raise ConfigurationError('Report recipient is not configured')
     if kind not in ('daily','test'):raise ValueError('Invalid send kind')
     if kind=='test' and not confirmed_test:raise ConfigurationError('An explicit test confirmation is required')
     reports.migrate();config,password,fingerprint=load_config()
