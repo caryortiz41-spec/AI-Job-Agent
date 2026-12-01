@@ -101,7 +101,7 @@ def run(*,db_engine=None,profile_path=RESUME_PATH,draft_dir=OUTPUT_DIR,output=No
         db_engine=engine
     profile=Path(profile_path).read_text(encoding='utf8')
     with db_engine.connect() as c:
-        job=c.execute(text('''SELECT id,title,url,status,dismissed_at,salary_min
+        job=c.execute(text('''SELECT id,title,url,status,dismissed_at,salary_min,description
             FROM jobs WHERE id=:id'''),{'id':JOB_ID}).mappings().first()
     if not job:raise ValueError('Disney job not found in saved jobs')
     folder=Path(draft_dir)
@@ -113,6 +113,13 @@ def run(*,db_engine=None,profile_path=RESUME_PATH,draft_dir=OUTPUT_DIR,output=No
     draft=json.loads(json_path.read_text(encoding='utf8'))
     if contacts is None:contacts=contact_answer_health()
     result=assess(dict(job),profile,draft,pdf_path.read_bytes(),contacts)
+    from app.disney_requirement_matrix import matrix
+    requirements=matrix(job['description'],profile)
+    result['saved_posting_requirements_count']=len(requirements['rows'])
+    result['source_evidence_review_topics']=requirements['literal_evidence_topic_count']
+    result['requirement_topics_without_literal_evidence']=requirements['unresolved_topics']
+    result['requirement_matrix_sha256']=hashlib.sha256(json.dumps(requirements,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    result['next_review_actions'].append('Review the private requirement matrix; keyword evidence is not qualification verification')
     result['resume_sha256']=hashlib.sha256(pdf_path.read_bytes()).hexdigest()
     report_path=Path(output) if output else folder/'job_398_disney_preapplication_review.json'
     save_private(result,report_path)

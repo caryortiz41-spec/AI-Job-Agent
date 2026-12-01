@@ -41,6 +41,7 @@ SMOKE_MODULES=(
     'tests.test_pilot_evidence_brief',
     'tests.test_disney_resume_draft',
     'tests.test_disney_final_preflight',
+    'tests.test_disney_requirement_matrix',
     'tests.test_readonly_required_field_summary',
 )
 def report(target=engine,policy=None,contacts=None,rules=None,settings=None):

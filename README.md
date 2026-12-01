@@ -190,3 +190,17 @@ or older draft missing either digest fails integrity review and must be
 regenerated. The hashes never authorize submission or prove the live employer
 form accepts applications. No private PDF, JSON or contact value belongs in
 Git history.
+
+### Disney mandatory requirement matrix (private)
+
+`python3 -m app.disney_requirement_matrix` matches carefully selected exact
+phrases in the saved Disney job #398 description to stable, exact master-profile
+fact IDs. It writes an owner-only `job_398_disney_requirements_review.json` in
+the ignored private resume directory and identifies topics without evidence.
+An overlap is **never** a qualification attestation, and the current Disney
+requisition's live application availability is **unconfirmed**: the saved
+English posting URL returned 404 and the formerly working localized URL
+redirected to Disney's general careers page on December 1, 2026. Do not use
+prior snapshots to assert the job is open. Re-verify exact requisition 10154340
+before any attended submission. `app.disney_final_preflight` includes counts
+and a digest of this local review, not private profile excerpts.
