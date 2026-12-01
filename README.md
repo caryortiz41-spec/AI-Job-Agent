@@ -135,3 +135,14 @@ experience**, infrastructure and endpoint support, production/broadcast
 workflows and nonstandard scheduling. `app.pilot_lead_review` now surfaces
 those as manual-review questions without claiming verified eligibility.
 No saved application destination, job URL, score or status was changed.
+
+### Private source-exact resume evidence brief
+
+`python3 -m app.pilot_evidence_brief --job-id 398` creates a **local-only,
+owner-readable** JSON review under
+`data/application_readiness/private_evidence_briefs/`. It pairs literal
+posting work-area keywords with exact profile evidence spans, identifies
+unmatched topics and preserves a conservative checklist. This is **not** a
+new resume, an attestation that mandatory experience is met, or authority to
+apply. The generated brief can contain private profile excerpts; never
+commit, publish or email it without explicit review and authorization.
