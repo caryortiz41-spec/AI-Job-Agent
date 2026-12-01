@@ -157,3 +157,12 @@ from the existing master career profile. Confirm contact information and
 resume wording before using the PDF. Both draft files remain local under
 `data/application_readiness/private_resume_drafts/` with owner-only file
 permissions, ignored by Git. Do not submit these drafts automatically.
+
+### Confirmed contact fields in the Disney private draft
+
+The local Disney review resume now uses the **same profile-version-bound,
+explicitly authorized** email/phone resolution as the application pipeline.
+Missing, revoked or stale contact answers are omitted instead of being
+invented; contact values are never included in Git-tracked source or test
+fixtures. The private output remains a two-page review PDF, not an employer
+submission. `provenance.contact_keys_inserted` records key names only.

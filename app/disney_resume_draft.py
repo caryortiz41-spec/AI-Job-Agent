@@ -12,6 +12,7 @@ import hashlib
 import re
 from app.ai_matcher import RESUME_PATH
 from app.resume_source import parse_profile
+from app.application_browser.profile import confirmed_contact
 from app.pilot_evidence_brief import save_private
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -29,7 +30,7 @@ SKILL_FACTS=('F024','F025','F026','F052','F119')
 SPECIAL_NOTE_FACT='F018'  # Jamf familiarity, explicitly not hands-on.
 
 
-def render(profile:str, *, job_id:int=JOB_ID):
+def render(profile:str, *, job_id:int=JOB_ID, authorized_answers=None):
     if job_id != JOB_ID:raise ValueError('This curated draft is restricted to reviewed Disney job #398')
     source=parse_profile(profile)
     facts=source['facts']
@@ -52,6 +53,17 @@ def render(profile:str, *, job_id:int=JOB_ID):
     lines=[f"# {source['name'].title()}",
            'IT Infrastructure & Production Systems Support | Resume Draft for Review',
            location]
+    # Only profile-bound, explicitly authorized contact answers can appear.
+    # Do not store plaintext contacts in provenance or print them in logs.
+    contacts=[]
+    confirmed_keys=[]
+    for key in ('email','phone'):
+        value=confirmed_contact(profile,authorized_answers or {},key)
+        if value:
+            contacts.append(value['value'])
+            confirmed_keys.append(key)
+    if contacts:
+        lines.append(' | '.join(contacts))
     linked=facts.get('F117')
     if linked and linked['kind']=='qualification' and 'LinkedIn profile supplied on updated resume: ' in linked['text']:
         val=re.search(r'https://www\.linkedin\.com/in/[A-Za-z0-9_-]+/?',exact('F117','qualification'))
@@ -82,18 +94,21 @@ def render(profile:str, *, job_id:int=JOB_ID):
         'macOS support depth and SCCM: confirm actual hands-on scope before making any claim.',
         'Jamf familiarity is not hands-on administration.',
         'Degree-equivalency, current posting availability, shift/on-call expectations and work authorization require separate review.',
-        'Confirm email and phone before submission; this draft does not include unverified contact details.',
-        ],'job_id':job_id,'profile_sha256':hashlib.sha256(profile.encode()).hexdigest(),
+        'Confirm displayed email and phone are still the intended job-search contact details.',
+        ],'contact_keys_inserted':confirmed_keys,'job_id':job_id,'profile_sha256':hashlib.sha256(profile.encode()).hexdigest(),
                    'source_fact_ids':list(dict.fromkeys(used)),
                    'qualification_verified':False,'resume_approved':False,
                    'application_authorized':False,'applications_submitted':0}
 
 
-def run(*,profile_path=RESUME_PATH,output_dir=OUTPUT_DIR):
+def run(*,profile_path=RESUME_PATH,output_dir=OUTPUT_DIR,authorized_answers=None):
     from pypdf import PdfReader
     from app.pdf_generator import _build
     profile=Path(profile_path).read_text(encoding='utf-8')
-    markdown,audit=render(profile)
+    if authorized_answers is None:
+        from app.application_automation import answers
+        authorized_answers=answers()
+    markdown,audit=render(profile,authorized_answers=authorized_answers)
     target=Path(output_dir)
     target.mkdir(parents=True,exist_ok=True,mode=0o700)
     target.chmod(0o700)
