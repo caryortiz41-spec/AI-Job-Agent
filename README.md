@@ -63,3 +63,11 @@ This command neither contacts employers nor changes application status. It is
 not a release authorization. A job with a high score still needs verified
 qualifications, salary review where required, form compatibility, and explicit
 individual pilot authorization before any live attempt.
+
+### Compatibility evidence expiration
+
+The read-only pilot triage now treats an employer-form inspection as fresh only
+when its generated timestamp is timezone-aware and within the past 24 hours
+(with a five-minute clock-skew tolerance). Missing or outdated evidence adds a
+required fresh inspection; it never grants authorization or bypasses employer
+authentication, consent, or required questions.

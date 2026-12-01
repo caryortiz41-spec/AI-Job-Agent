@@ -7,6 +7,8 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter
+from datetime import datetime, timedelta, timezone
+import math
 
 FORM_ACTIONS = {
     'CAPTCHA_OR_AUTHENTICATION': 'Manual browser review: authentication or CAPTCHA cannot be bypassed',
@@ -16,8 +18,27 @@ FORM_ACTIONS = {
 }
 
 
-def evaluate(compatibility: dict | None) -> dict:
+def snapshot_fresh(compatibility: dict, *, now: datetime | None = None) -> bool:
+    """Accept only UTC-aware timestamps from the past 24h, with 5m clock skew."""
+    value = compatibility.get('generated_at')
+    if not isinstance(value, str):
+        return False
+    try:
+        observed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except ValueError:
+        return False
+    if observed.tzinfo is None or observed.utcoffset() is None:
+        return False
+    current = now if now is not None else datetime.now(timezone.utc)
+    if current.tzinfo is None or current.utcoffset() is None:
+        return False
+    age = current - observed
+    return -timedelta(minutes=5) <= age <= timedelta(hours=24)
+
+
+def evaluate(compatibility: dict | None, *, now: datetime | None = None) -> dict:
     compatibility = compatibility if isinstance(compatibility, dict) else {}
+    fresh = snapshot_fresh(compatibility, now=now)
     rows = compatibility.get('rows')
     if not isinstance(rows, list):
         rows = []
@@ -30,8 +51,10 @@ def evaluate(compatibility: dict | None) -> dict:
         if not isinstance(job_id, int) or isinstance(job_id, bool) or job_id < 1:
             continue
         actions = []
+        if not fresh:
+            actions.append('Run a fresh read-only compatibility inspection; prior evidence is missing, stale or invalid')
         score = row.get('preliminary_score')
-        if not row.get('preliminary_screen_passed'):
+        if row.get('preliminary_screen_passed') is not True:
             actions.append('Recheck role qualifications, salary floor, and preliminary eligibility')
         reasons = row.get('preliminary_screen_reasons')
         # These are locally generated explanations; never echo free text from source.
@@ -51,11 +74,14 @@ def evaluate(compatibility: dict | None) -> dict:
                 actions.append('Run a fresh read-only employer-form inspection')
         if row.get('qualification_verified') is not True:
             actions.append('Obtain an individually attested qualification review')
-        if not actions:
+        if (row.get('preliminary_screen_passed') is True and
+            row.get('form_supported') is True and
+            row.get('qualification_verified') is True):
             actions.append('Request individual posting review and explicit pilot authorization')
         result.append({
+            'compatibility_evidence_fresh': fresh,
             'job_id': job_id,
-            'preliminary_score': score if type(score) in (int, float) and 0 <= score <= 100 else None,
+            'preliminary_score': score if type(score) in (int, float) and math.isfinite(score) and 0 <= score <= 100 else None,
             'preliminary_screen_passed': row.get('preliminary_screen_passed') is True,
             'form_supported': row.get('form_supported') is True,
             'qualification_verified': row.get('qualification_verified') is True,
@@ -66,6 +92,7 @@ def evaluate(compatibility: dict | None) -> dict:
     return {
         'mode': 'read_only_local_triage',
         'posting_count': len(result),
+        'compatibility_snapshot_fresh': fresh,
         'form_issue_counts': dict(sorted(codes.items())),
         'posting_actions': result,
         'all_submissions_locked': True,
