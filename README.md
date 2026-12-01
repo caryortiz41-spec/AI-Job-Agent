@@ -166,3 +166,16 @@ Missing, revoked or stale contact answers are omitted instead of being
 invented; contact values are never included in Git-tracked source or test
 fixtures. The private output remains a two-page review PDF, not an employer
 submission. `provenance.contact_keys_inserted` records key names only.
+
+### Disney exact-requisition preapplication gate (private, no submission)
+
+`python3 -m app.disney_final_preflight` checks that the current saved Disney
+job #398 is **Production Systems Engineer** and not the separately listed
+Field Services requisition; confirms the locally generated draft is tied to
+the present career profile, the two-page PDF contains selectable text and is
+marked review-only, and verifies the presence of source-bound contact fields.
+The resulting private `job_398_disney_preapplication_review.json` contains
+only statuses, a PDF hash and unresolved review questions. It never authorizes
+applications or claims that a public Disney careers listing means the employer
+application backend is currently accepting completed submissions. Credentials,
+production-media knowledge and on-call requirements still need human review.
