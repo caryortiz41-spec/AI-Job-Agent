@@ -146,3 +146,14 @@ unmatched topics and preserves a conservative checklist. This is **not** a
 new resume, an attestation that mandatory experience is met, or authority to
 apply. The generated brief can contain private profile excerpts; never
 commit, publish or email it without explicit review and authorization.
+
+### Disney resume draft — local/private review only
+
+Run `python3 -m app.disney_resume_draft` to generate a source-anchored,
+two-page PDF draft plus a private JSON with exact profile-fact IDs and a
+**separate** qualification-gap checklist for Disney job #398. No model-written
+qualification, degree or certification is added; career facts are extracted
+from the existing master career profile. Confirm contact information and
+resume wording before using the PDF. Both draft files remain local under
+`data/application_readiness/private_resume_drafts/` with owner-only file
+permissions, ignored by Git. Do not submit these drafts automatically.
