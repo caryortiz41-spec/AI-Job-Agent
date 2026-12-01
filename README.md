@@ -97,3 +97,13 @@ assessable unscored jobs. It **does not** automatically retry previous model
 assessment failures, change stored scores, or convert preliminary matches into
 verified qualifications. Address the evidence review queue rather than treating
 missing scores as evidence of poor fit.
+
+### Evidence review backlog (read-only)
+
+Run `python3 -m app.match_failure_triage` to distinguish preliminary AI
+assessments awaiting verification from failed evidence audits, incomplete
+verification and contradictory evidence. The command highlights active
+preliminary scores of 75+ only as **manual review leads**, never verified
+matches. It never writes scores, replays model calls, authorizes applications,
+or contacts employers. An independently checked qualification decision remains
+necessary even when the listed salary minimum is above the configured floor.
