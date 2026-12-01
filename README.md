@@ -78,3 +78,13 @@ The read-only triage compares the SHA-256 of each inspected posting URL against
 the active saved job URL. If the job is dismissed, inactive, missing or changed,
 triage requires revalidation. It never emits the raw URLs, personal information,
 or an authorization. Existing approval and real-submission locks remain separate.
+
+### Offline pilot candidate supply inventory
+
+Use `python3 -m app.pilot_candidate_inventory` on Genesis to check how many
+active saved jobs meet the score floor, the conservative qualification screen,
+and supported Greenhouse host requirements. It makes **no HTTP requests**, sends
+no employer applications, and outputs only counts and saved job IDs (no URLs,
+names, or applicant information). These counts help distinguish a discovery
+problem from a form automation problem. Preliminary eligibility is never a
+verified match or a submission authorization.
