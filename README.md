@@ -71,3 +71,10 @@ when its generated timestamp is timezone-aware and within the past 24 hours
 (with a five-minute clock-skew tolerance). Missing or outdated evidence adds a
 required fresh inspection; it never grants authorization or bypasses employer
 authentication, consent, or required questions.
+
+### Bind pilot evidence to the current posting
+
+The read-only triage compares the SHA-256 of each inspected posting URL against
+the active saved job URL. If the job is dismissed, inactive, missing or changed,
+triage requires revalidation. It never emits the raw URLs, personal information,
+or an authorization. Existing approval and real-submission locks remain separate.

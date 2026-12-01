@@ -6,6 +6,7 @@ Raw URLs, applicant values, names, and other external content are omitted.
 from __future__ import annotations
 import argparse
 import json
+import hashlib
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 import math
@@ -36,7 +37,19 @@ def snapshot_fresh(compatibility: dict, *, now: datetime | None = None) -> bool:
     return -timedelta(minutes=5) <= age <= timedelta(hours=24)
 
 
-def evaluate(compatibility: dict | None, *, now: datetime | None = None) -> dict:
+def current_posting_hashes(db_engine=None) -> dict[int, str]:
+    """Read only active saved job URLs, returning hashes but never URLs."""
+    from sqlalchemy import text
+    if db_engine is None:
+        from app.database import engine as db_engine
+    with db_engine.connect() as connection:
+        rows = connection.execute(text("""SELECT id, url FROM jobs
+            WHERE dismissed_at IS NULL AND status IN ('New','Interested')""")).mappings()
+        return {int(row['id']): hashlib.sha256(row['url'].encode()).hexdigest()
+                for row in rows if isinstance(row['url'],str) and row['url']}
+
+def evaluate(compatibility: dict | None, *, now: datetime | None = None,
+             current_hashes: dict[int,str] | None = None) -> dict:
     compatibility = compatibility if isinstance(compatibility, dict) else {}
     fresh = snapshot_fresh(compatibility, now=now)
     rows = compatibility.get('rows')
@@ -51,6 +64,12 @@ def evaluate(compatibility: dict | None, *, now: datetime | None = None) -> dict
         if not isinstance(job_id, int) or isinstance(job_id, bool) or job_id < 1:
             continue
         actions = []
+        observed_hash = row.get('posting_url_sha256')
+        current_hash = current_hashes.get(job_id) if isinstance(current_hashes,dict) else None
+        posting_bound = (isinstance(observed_hash,str) and len(observed_hash)==64 and
+                         isinstance(current_hash,str) and observed_hash == current_hash)
+        if not posting_bound:
+            actions.append('Revalidate the current active job URL; saved form evidence is unbound or posting changed')
         if not fresh:
             actions.append('Run a fresh read-only compatibility inspection; prior evidence is missing, stale or invalid')
         score = row.get('preliminary_score')
@@ -80,6 +99,7 @@ def evaluate(compatibility: dict | None, *, now: datetime | None = None) -> dict
             actions.append('Request individual posting review and explicit pilot authorization')
         result.append({
             'compatibility_evidence_fresh': fresh,
+            'current_posting_url_verified': posting_bound,
             'job_id': job_id,
             'preliminary_score': score if type(score) in (int, float) and math.isfinite(score) and 0 <= score <= 100 else None,
             'preliminary_screen_passed': row.get('preliminary_screen_passed') is True,
@@ -110,7 +130,13 @@ def main() -> None:
     else:
         from app.release_acceptance import report as release_report
         report = release_report()
-    print(json.dumps(evaluate(report.get('current_live_form_compatibility')), indent=2))
+    # Local read-only lookup: no candidate details, URLs, or employer contact in output.
+    try:
+        hashes = current_posting_hashes()
+    except Exception:
+        hashes = {}  # Fail closed when jobs database is unavailable.
+    print(json.dumps(evaluate(report.get('current_live_form_compatibility'),
+                              current_hashes=hashes), indent=2))
 
 if __name__ == '__main__':
     main()
