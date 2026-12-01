@@ -19,6 +19,8 @@ class GitHubPublishAuditTests(unittest.TestCase):
         self.assertIn('personal email address',audit.content_reasons(b'contact@' + b'example-real.net'))
         self.assertIn('personal name or workstation path',audit.content_reasons(b'/home/or' + b'tiz/'))
         self.assertEqual(audit.content_reasons(b'contact@example.com'),[])
+        self.assertEqual(audit.content_reasons(b'candidate@example.invalid'),[])
+        self.assertIn('personal email address',audit.content_reasons(b'candidate@' + b'example.invalid.evil.org'))
     def test_uses_staged_blob_not_changed_working_file(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)

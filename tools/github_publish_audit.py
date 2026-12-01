@@ -21,7 +21,7 @@ PATTERNS = {
     'credential-like token': re.compile(
         rb'(?i)(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9]{24,})'),
     'personal email address': re.compile(
-        rb'(?i)\b[a-z0-9._%+-]+@(?!example\.(?:com|org|net)\b|test\.(?:com|org)\b|localhost\b)[a-z0-9.-]+\.[a-z]{2,}\b'),
+        rb'(?i)\b[a-z0-9._%+-]+@(?!example\.(?:com|org|net)\b|example\.invalid(?![a-z0-9.-])|test\.(?:com|org)\b|localhost\b)[a-z0-9.-]+\.[a-z]{2,}\b'),
     'personal name or workstation path': re.compile(
         rb'(?i)(?:\b(?:ca' + b'ry|ro' + b'ry|or' + rb'tiz)\b|/home/or' + rb'tiz\b)'),
     'US phone number': re.compile(
