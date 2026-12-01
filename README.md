@@ -117,3 +117,21 @@ salary minimums, and flags role-title and education/credential review needs.
 A count of zero extracted requirements **does not** mean none are required:
 read the current full posting. No score, approval, employer contact, or
 submission status is modified by this command.
+
+### Disney provisional lead #398 — official source check (2026-12-01)
+
+The saved official Disney English URL for the **Production Systems Engineer**
+role returned 404 in a public source check. The same requisition's localized
+Disney careers page remained accessible at
+`https://emplois.disneycareers.com/emploi/los-angeles/production-systems-engineer/391/103169129888`
+(Job ID **10154340**, posted November 11, 2026). A **different** Disney posting,
+*Production Systems Engineer - Field Services* (Job ID **10154324**), appears
+at `https://www.disneycareers.com/en/job/los-angeles/production-systems-engineer-field-services/391/103260481248`.
+These IDs must not be treated as interchangeable, and this check does not
+establish employer-side application availability or approve job #398.
+
+The public Disney posting for #398 lists a degree **and/or equivalent work
+experience**, infrastructure and endpoint support, production/broadcast
+workflows and nonstandard scheduling. `app.pilot_lead_review` now surfaces
+those as manual-review questions without claiming verified eligibility.
+No saved application destination, job URL, score or status was changed.

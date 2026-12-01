@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 from urllib.parse import urlsplit
 from sqlalchemy import text
 from app.match_failure_triage import classify
@@ -16,6 +17,9 @@ from app.labeled_qualification_review import labeled_qualifications
 from app.qualification_evidence_flags import flags
 
 SUPPORTED_HOSTS=frozenset(('boards.greenhouse.io','job-boards.greenhouse.io'))
+DEGREE_EQUIVALENCE=re.compile(r"\bbachelor(?:'s|s)?\b.{0,160}?(?:and/or|or)\s+equivalent\s+(?:professional\s+)?work\s+experience\b",re.I|re.S)
+ON_CALL=re.compile(r'\b(?:on[ -]call|evenings?\s+and\s+weekends?|late\s+night/weekend\s+shifts?)\b',re.I)
+MEDIA_WORKFLOW=re.compile(r'\b(?:broadcast|on.air|live\s+(?:show|production)|media\s+production\s+work\s*flows?)\b',re.I)
 
 def summarize(job, review, rules):
     raw=review.get('attempted_score')
@@ -28,6 +32,10 @@ def summarize(job, review, rules):
     explicit=explicit_requirements(job.get('description') or '')
     labeled=labeled_qualifications(job.get('description') or '')
     review_flags=flags(explicit,labeled)
+    description=job.get('description') if isinstance(job.get('description'),str) else ''
+    equivalent_option=bool(DEGREE_EQUIVALENCE.search(description))
+    on_call=bool(ON_CALL.search(description))
+    media=bool(MEDIA_WORKFLOW.search(description))
     actions=[]
     if not isinstance(job.get('description'),str) or len(job['description'].strip())<150:
         actions.append('Full saved job description is unavailable; obtain the current official posting')
@@ -37,6 +45,12 @@ def summarize(job, review, rules):
         actions.append('Verify title and duties match IT operations, infrastructure, or technical delivery')
     if review_flags:
         actions.append('Review named education and credential requirements and accepted alternatives')
+    if equivalent_option:
+        actions.append('Degree or equivalent work experience appears in saved text; employer must confirm acceptability')
+    if media:
+        actions.append('Review production or broadcast workflow experience as a separate requirement')
+    if on_call:
+        actions.append('Confirm on-call, evenings, weekends, or production schedule expectations')
     if score is None or score<max(75,rules.get('minimum_match_score',75)):
         actions.append('No qualifying preliminary score; do not infer eligibility')
     actions.append('Independently validate all mandatory qualifications against current evidence')
@@ -52,6 +66,9 @@ def summarize(job, review, rules):
             'explicit_required_items_detected':len(explicit),
             'labeled_qualification_items_detected':len(labeled),
             'education_credential_review_flags':len(review_flags),
+            'degree_or_equivalent_work_experience_option_detected':equivalent_option,
+            'media_or_broadcast_workflow_mentioned':media,
+            'on_call_or_nonstandard_schedule_mentioned':on_call,
             'review_actions':actions,
             'saved_match_verified':False,'employer_posting_currently_verified':False,
             'individual_authorization_recorded_by_this_report':False,

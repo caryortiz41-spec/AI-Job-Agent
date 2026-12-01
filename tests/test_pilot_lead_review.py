@@ -16,6 +16,24 @@ class PilotLeadReviewTests(unittest.TestCase):
         self.assertFalse(summarize(external,review,RULES)['official_platform_supported_for_existing_form_probe'])
         self.assertNotIn('disneycareers',str(summarize(external,review,RULES)))
 
+    def test_degree_equivalent_and_media_schedule_are_review_not_auto_eligibility(self):
+        description=(JOB['description']+' Minimum Qualifications: Bachelor\'s degree in Computer Science, '
+                     'and/or equivalent work experience. Broadcast media production workflow required. '
+                     'Must be on call evenings and weekends.')
+        item=summarize(dict(JOB,description=description,url='https://www.disneycareers.com/job/42'),
+                       {'attempted_score':75},RULES)
+        self.assertTrue(item['degree_or_equivalent_work_experience_option_detected'])
+        self.assertTrue(item['media_or_broadcast_workflow_mentioned'])
+        self.assertTrue(item['on_call_or_nonstandard_schedule_mentioned'])
+        self.assertFalse(item['saved_match_verified'])
+        self.assertFalse(item['application_submitted'])
+        self.assertTrue(any('employer must confirm' in x for x in item['review_actions']))
+
+    def test_unqualified_degree_alone_does_not_count_as_equivalence(self):
+        item=summarize(dict(JOB,description=JOB['description']+' Bachelor degree required.'),
+                       {'attempted_score':75},RULES)
+        self.assertFalse(item['degree_or_equivalent_work_experience_option_detected'])
+
     def test_unknown_salary_cannot_pass_floor(self):
         item=summarize(dict(JOB,salary_min=None,salary_max=200000,url='https://example.invalid'),{'attempted_score':78},RULES)
         self.assertFalse(item['salary_listed_minimum_meets_floor'])
