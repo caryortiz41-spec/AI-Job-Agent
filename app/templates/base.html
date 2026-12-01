@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{% block title %}AI Job Agent{% endblock %}</title>{% block page_styles %}{% endblock %}<link rel="stylesheet" href="/static/site.css"><script src="/static/site.js" defer></script></head>
+<body class="site-page"><a class="skip-link" href="#main-content">Skip to content</a>
+{% set path=request.url.path %}
+<header class="site-banner {{ 'site-banner--home' if path=='/' else 'site-banner--compact' }}"><span class="dashboard-banner">AI Job Agent</span></header>
+<div class="site-navigation"><nav aria-label="Primary navigation">
+<a href="/" {% if path=='/' and active_section|default('dashboard')=='dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+<a href="/jobs" {% if active_section|default('')=='jobs' or path.startswith('/jobs') or path=='/preliminary-matches' %}aria-current="page"{% endif %}>Jobs</a>
+<a href="/automatic-applications" {% if path.startswith(('/automatic-applications','/application-queue','/application-compatibility','/application-autonomy','/applications/pilot')) %}aria-current="page"{% endif %}>Applications</a>
+<a href="/relocation-programs" {% if path=='/relocation-programs' %}aria-current="page"{% endif %}>Relocation</a>
+<a href="/reports" {% if path=='/reports' or path.startswith(('/weekly-reports','/daily-email-reports')) %}aria-current="page"{% endif %}>Reports</a>
+</nav><div class="settings-dropdown"><button id="settings-toggle" type="button" aria-label="Settings & Options" aria-expanded="false" aria-controls="settings-menu"><span aria-hidden="true">⚙</span><span class="gear-label"> Settings</span></button>
+<div id="settings-menu" class="settings-menu" hidden><strong>Settings &amp; Options</strong><a href="/settings#automation">Automation Settings</a><a href="/settings#job-search">Job Search Preferences</a><a href="/settings#career-profile">Career Profile</a><a href="/settings#reporting">Email Configuration</a><a href="/settings#scheduled-tasks">Scheduled Tasks</a><a href="/settings#activity-logs">Activity Logs</a><a href="/settings#advanced">Advanced Options</a></div></div></div>
+<main id="main-content" tabindex="-1">{% block content %}{% endblock %}</main><footer class="site-footer">Local job agent · Employer submissions only when eligibility, duplicate checks, and supported form are verified</footer>
+</body></html>

@@ -72,3 +72,5 @@ a.metric-card:focus-visible{outline:3px solid #ad6100;outline-offset:3px}
 .morning-steps span{display:block;font-size:.88rem;color:#54647a;margin-top:6px;line-height:1.4}
 .morning-guide .morning-hint{font-size:.84rem;margin:13px 0 0}
 @media(max-width:650px){.morning-steps{grid-template-columns:1fr}.morning-guide{padding:16px}}
+
+.site-banner .dashboard-banner{display:block;color:#f8fbff;font-size:clamp(1.2rem,3.2vw,2rem);font-weight:750;line-height:1.3;padding:1.15rem 1.5rem;letter-spacing:.015em}
