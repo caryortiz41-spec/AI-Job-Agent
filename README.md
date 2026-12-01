@@ -228,3 +228,18 @@ career evidence, and flags all unconfirmed salaries, qualifications and
 current employer posting states. Overlap counts are **not** AI match scores,
 proof of competence or application authorization. Unknown salaries retain the
 $65,000 floor review gate; no employer applications are submitted.
+
+### Specright and Kairos: private role-specific review resumes
+
+`python3 -m app.verified_board_resume_review` generates **two owner-only,
+two-page PDF drafts** and source-bound JSON sidecars for saved official ATS
+jobs #433 (Specright IT Manager) and #422 (Kairos Power IT Systems
+Administrator). Every professional bullet is an exact verified-profile fact
+with role-scope and source-ID checks. Email/phone come only from current
+profile-bound authorized answers. Drafts stay ignored under
+`data/application_readiness/private_resume_drafts/`. Specright modern macOS
+MDM, SSO/SCIM and audit scope and Kairos AWS-depth remain explicit manual
+questions. The Kairos posting's California onsite pay range is **not** treated
+as verified remote compensation; Specright has no confirmed listed salary.
+An employer HTTP 200 does not establish application acceptance, approval or
+candidate eligibility. No job scores or submission settings change.
