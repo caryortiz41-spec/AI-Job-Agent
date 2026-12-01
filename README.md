@@ -216,3 +216,15 @@ one-time import of newly discovered roles. Missing salaries remain UNKNOWN,
 not estimated, verified or waived. Incoming jobs are preliminary discovery
 leads only: job matching, qualification review, employer-site availability,
 required answers and separate application authorization remain mandatory.
+
+### Imported public ATS jobs: human-review shortlist
+
+Run `python3 -m app.new_board_candidate_review` on Genesis to generate a
+read-only, private shortlist of active jobs imported from the verified
+**1mind**, **Specright** (Ashby) and **Kairos Power** (Greenhouse) feeds.
+The report orders direct IT management and infrastructure roles ahead of
+specialized positions, counts only literal work-area overlaps with existing
+career evidence, and flags all unconfirmed salaries, qualifications and
+current employer posting states. Overlap counts are **not** AI match scores,
+proof of competence or application authorization. Unknown salaries retain the
+$65,000 floor review gate; no employer applications are submitted.
